@@ -328,34 +328,46 @@ res.json(data);
 // PUT /api/orders/:id/status - update order status
 router.put('/:id/status', requireRole('owner', 'admin', 'manager', 'sales', 'delivery'), async (req, res) => {
   try {
-    const { status, reason } = req.body;
-      const validStatuses = ['processing', 'ready', 'delivering', 'onhold', 'rescheduled', 'delivered', 'cancelled', 'returned', 'refunded'];
+  const { status, reason } = req.body;
+  const validStatuses = ['processing', 'ready', 'delivering', 'onhold', 'rescheduled', 'delivered', 'cancelled', 'returned', 'refunded'];
 
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: 'Invalid status' });
-    }
+  if (!validStatuses.includes(status)) {
+    return res.status(400).json({ error: 'Invalid status' });
+  }
 
-    const { data, error } = await supabase
-      .from('orders')
-      .update({
+  // Fetch current status_history
+  const { data: existing } = await supabase
+    .from('orders')
+    .select('status_history')
+    .eq('id', req.params.id)
+    .eq('business_id', req.businessId)
+    .single();
+
+  const history = existing?.status_history || [];
+  history.push({ status, at: new Date().toISOString() });
+
+  const { data, error } = await supabase
+    .from('orders')
+    .update({
       status,
       cancel_reason: reason || null,
       updated_at: new Date().toISOString(),
-      delivered_at: status === 'delivered' ? new Date().toISOString() : undefined
-      })
-      .eq('id', req.params.id)
-      .eq('business_id', req.businessId)
-      .select()
-      .single();
+      delivered_at: status === 'delivered' ? new Date().toISOString() : undefined,
+      status_history: history
+    })
+    .eq('id', req.params.id)
+    .eq('business_id', req.businessId)
+    .select()
+    .single();
 
-    if (error) throw error;
-    if (!data) return res.status(404).json({ error: 'Order not found' });
+  if (error) throw error;
+  if (!data) return res.status(404).json({ error: 'Order not found' });
 
-    res.json(data);
-  } catch (err) {
-    console.error('Update order status error:', err);
-    res.status(500).json({ error: 'Server error' });
-  }
+  res.json(data);
+} catch (err) {
+  console.error('Update order status error:', err);
+  res.status(500).json({ error: 'Server error' });
+}
 });
 
 module.exports = router;
