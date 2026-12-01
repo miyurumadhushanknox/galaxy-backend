@@ -214,11 +214,11 @@ router.post('/clients', async (req, res) => {
       third_payment: isFull ? true : false, third_payment_price: isFull ? 5000 : 0,
       fourth_payment: isFull ? true : false, fourth_payment_price: isFull ? 5000 : 0,
       payment_log: [
-        {payment:1, amount:5000, paid:false, at:null},
-        {payment:2, amount:5000, paid:false, at:null},
-        {payment:3, amount:5000, paid:false, at:null},
-        {payment:4, amount:5000, paid:false, at:null}
-      ]
+  {payment:1, amount:5000, paid:true, at: new Date().toISOString()},
+  {payment:2, amount:5000, paid:isFull ? true : false, at: isFull ? new Date().toISOString() : null},
+  {payment:3, amount:5000, paid:isFull ? true : false, at: isFull ? new Date().toISOString() : null},
+  {payment:4, amount:5000, paid:isFull ? true : false, at: isFull ? new Date().toISOString() : null}
+]
     });
     res.status(201).json({ client: business });
     } catch (err) {
