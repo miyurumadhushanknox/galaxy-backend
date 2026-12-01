@@ -121,11 +121,15 @@ router.put('/general', requireRole('owner', 'admin'), async (req, res) => {
 const multer = require('multer');
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
-router.post('/logo', requireRole('owner', 'admin'), upload.single('logo'), async (req, res) => {
+router.post('/logo', upload.single('logo'), async (req, res) => {
   try {
+    const knoxKey = req.headers['x-knox-admin-key'];
+    if (!knoxKey || knoxKey !== process.env.KNOX_ADMIN_KEY) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
     if (!req.file) return res.status(400).json({ error: 'No file provided' });
     const ext = req.file.originalname.split('.').pop();
-    const fileName = `logo_${req.businessId}_${Date.now()}.${ext}`;
+    const fileName = `logo_${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage
       .from('business-logos')
       .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
