@@ -104,7 +104,7 @@ router.post('/clients', async (req, res) => {
   try {
     const {
       businessName, category, address, phone,
-      plan, start, setupMethod, trial,
+      plan, start, setupMethod, trial, logoUrl,
       ownerFirstName, ownerLastName, ownerEmail, ownerUsername, ownerPassword
     } = req.body;
 
@@ -121,6 +121,7 @@ router.post('/clients', async (req, res) => {
         owner_email: null,
         category: category ? category.trim() : null,
         address: address ? address.trim() : null,
+        logo_url: logoUrl || null,
         plan: plan || 'monthly2k',
         is_active: true,
         is_blocked: false,
