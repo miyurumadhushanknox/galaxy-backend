@@ -219,13 +219,13 @@ router.post('/clients', async (req, res) => {
         {payment:3, amount:5000, paid:false, at:null},
         {payment:4, amount:5000, paid:false, at:null}
       ]
-
+    });
     res.status(201).json({ client: business });
-  } catch (err) {
+    } catch (err) {
     console.error('Knox create client error:', err);
     res.status(500).json({ error: err.message || 'Server error' });
-  }
-});
+     }
+    });
 
 // ═══════════════════════════════════════════════════
 // PUT /api/knox-admin/clients/:id — update client details / billing
