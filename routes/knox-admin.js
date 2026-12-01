@@ -53,7 +53,7 @@ router.get('/clients', async (req, res) => {
   try {
     const { data: businesses, error } = await supabase
       .from('businesses')
-      .select('id, name, category, address, phone, owner_email, is_active, is_blocked, created_at, knox_contact, client_packages(id, start_date, trial, trial_ends_at, knox_setup_method, knox_setup_paid, knox_sub_payments, knox_sub_amounts, knox_notes, is_active, package_id, packages(id, key, name, billing_cycle, price, setup_fee))')
+      .select('id, name, category, address, phone, owner_email, is_active, is_blocked, created_at, knox_contact, client_packages(id, start_date, trial, trial_ends_at, knox_setup_method, knox_setup_paid, knox_sub_payments, knox_sub_amounts, knox_notes, is_active, package_id, packages(id, key, name, billing_cycle, price))')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
