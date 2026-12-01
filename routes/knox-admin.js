@@ -240,7 +240,6 @@ router.put('/clients/:id', async (req, res) => {
       'knox_sub_payments', 'knox_sub_amounts', 'knox_notes', 'knox_outstanding'
     ];
 
-    // Map incoming camelCase to DB columns
     const fieldMap = {
       businessName: 'name', phone: 'phone', email: 'owner_email',
       isActive: 'is_active', isBlocked: 'is_blocked',
@@ -267,28 +266,68 @@ router.put('/clients/:id', async (req, res) => {
 
     if (error) throw error;
 
-  // Update owner user's email/username if provided
-   const { ownerEmail, ownerUsername } = req.body;
-   if (ownerEmail || ownerUsername) {
-  // Check duplicate username
-  if (ownerUsername) {
-    const { data: existingUsername } = await supabase
-      .from('users')
-      .select('id')
-      .eq('username', ownerUsername.toLowerCase().trim())
-      .neq('business_id', id)
-      .maybeSingle();
-    if (existingUsername) return res.status(409).json({ error: 'Username already taken. Choose a different username.' });
-  }
-   }
-    res.json(data);
-    } catch(err) {
-    console.error('Update client error:', err);
-    res.status(500).json({ error: err.message || 'Server error' });
+    // Update owner user's email/username if provided
+    const { ownerEmail, ownerUsername } = req.body;
+    if (ownerEmail || ownerUsername) {
+      // Check duplicate username
+      if (ownerUsername) {
+        const { data: existingUsername } = await supabase
+          .from('users')
+          .select('id')
+          .eq('username', ownerUsername.toLowerCase().trim())
+          .neq('business_id', id)
+          .maybeSingle();
+        if (existingUsername) return res.status(409).json({ error: 'Username already taken. Choose a different username.' });
+      }
+      // Check duplicate email
+      if (ownerEmail) {
+        const { data: existingEmail } = await supabase
+          .from('users')
+          .select('id')
+          .eq('email', ownerEmail.toLowerCase().trim())
+          .neq('business_id', id)
+          .maybeSingle();
+        if (existingEmail) return res.status(409).json({ error: 'Email already registered. Use a different email.' });
+      }
+
+      const userUpdates = {};
+      if (ownerEmail) userUpdates.email = ownerEmail.toLowerCase().trim();
+      if (ownerUsername) userUpdates.username = ownerUsername.toLowerCase().trim();
+
+      const { error: userError } = await supabase
+        .from('users')
+        .update(userUpdates)
+        .eq('business_id', id);
+
+      if (userError) throw userError;
+    }
+
+    // Calculate and save next_due_date
+    if (data && data.knox_start_date) {
+      var start = new Date(data.knox_start_date);
+      var isYearly = data.plan && data.plan.indexOf('yearly') !== -1;
+      var now = new Date();
+      var candidate;
+      if (isYearly) {
+        candidate = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate());
+        while (candidate <= now) candidate = new Date(candidate.getFullYear() + 1, candidate.getMonth(), candidate.getDate());
+      } else {
+        candidate = new Date(now.getFullYear(), now.getMonth(), start.getDate());
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (candidate < today) candidate = new Date(now.getFullYear(), now.getMonth() + 1, start.getDate());
+      }
+      var isoStr = candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
+      await supabase.from('businesses').update({ next_due_date: isoStr }).eq('id', id);
+    }
+
+    res.json({ client: data });
+  } catch (err) {
+    console.error('Knox update client error:', err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
-  // PATCH /api/knox-admin/setup-fee/:id — update payment_log
+// PATCH /api/knox-admin/setup-fee/:id — update payment_log
 router.patch('/setup-fee/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -296,11 +335,11 @@ router.patch('/setup-fee/:id', async (req, res) => {
     const { data, error } = await supabase
       .from('client_setup_fees')
       .update({
-      payment_log,
-  ...(payment_index === 1 && { second_payment: true, second_payment_price: 5000 }),
-  ...(payment_index === 2 && { third_payment: true, third_payment_price: 5000 }),
-  ...(payment_index === 3 && { fourth_payment: true, fourth_payment_price: 5000 }),
-})
+        payment_log,
+        ...(payment_index === 1 && { second_payment: true, second_payment_price: 5000 }),
+        ...(payment_index === 2 && { third_payment: true, third_payment_price: 5000 }),
+        ...(payment_index === 3 && { fourth_payment: true, fourth_payment_price: 5000 }),
+      })
       .eq('id', id)
       .select()
       .single();
@@ -309,53 +348,6 @@ router.patch('/setup-fee/:id', async (req, res) => {
   } catch(err) {
     console.error('Setup fee update error:', err);
     res.status(500).json({ error: err.message || 'Server error' });
-  }
-});
-
-  // Check duplicate email
-  if (ownerEmail) {
-    const { data: existingEmail } = await supabase
-      .from('users')
-      .select('id')
-      .eq('email', ownerEmail.toLowerCase().trim())
-      .neq('business_id', id)
-      .maybeSingle();
-    if (existingEmail) return res.status(409).json({ error: 'Email already registered. Use a different email.' });
-  }
-
-  const userUpdates = {};
-  if (ownerEmail) userUpdates.email = ownerEmail.toLowerCase().trim();
-  if (ownerUsername) userUpdates.username = ownerUsername.toLowerCase().trim();
-
-  const { error: userError } = await supabase
-    .from('users')
-    .update(userUpdates)
-    .eq('business_id', id);
-
-  if (userError) throw userError;
-}
-// Calculate and save next_due_date
-if (data && data.knox_start_date) {
-  var start = new Date(data.knox_start_date);
-  var isYearly = data.plan && data.plan.indexOf('yearly') !== -1;
-  var now = new Date();
-  var candidate;
-  if (isYearly) {
-    candidate = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate());
-    while (candidate <= now) candidate = new Date(candidate.getFullYear() + 1, candidate.getMonth(), candidate.getDate());
-  } else {
-    candidate = new Date(now.getFullYear(), now.getMonth(), start.getDate());
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (candidate < today) candidate = new Date(now.getFullYear(), now.getMonth() + 1, start.getDate());
-  }
-  var isoStr = candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
-  await supabase.from('businesses').update({ next_due_date: isoStr }).eq('id', id);
-}
-
-res.json({ client: data });
-  } catch (err) {
-    console.error('Knox update client error:', err);
-    res.status(500).json({ error: 'Server error' });
   }
 });
 
