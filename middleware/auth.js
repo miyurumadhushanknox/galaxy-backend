@@ -38,7 +38,7 @@ const authMiddleware = async (req, res, next) => {
     // Check if business is active and not blocked
     const { data: business, error: bizError } = await supabase
       .from('businesses')
-      .select('id, is_active, is_blocked, trial_ends_at, plan')
+      .select('id, is_active, is_blocked')
       .eq('id', decoded.businessId)
       .single();
 
@@ -50,13 +50,6 @@ const authMiddleware = async (req, res, next) => {
       return res.status(403).json({ error: 'Account is inactive.' });
     }
 
-    // Check trial expiry (skip for /me route)
-if (business.plan === 'trial' && req.path !== '/me') {
-  const trialEnd = new Date(business.trial_ends_at);
-  if (new Date() > trialEnd) {
-    return res.status(403).json({ error: 'Trial period has ended. Please upgrade your plan.' });
-  }
-}
 
     // Attach user and business info to request
     req.user = user;
