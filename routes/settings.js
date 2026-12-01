@@ -117,6 +117,26 @@ router.put('/general', requireRole('owner', 'admin'), async (req, res) => {
   }
 });
 
+// POST /api/settings/logo
+const multer = require('multer');
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
+router.post('/logo', requireRole('owner', 'admin'), upload.single('logo'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No file provided' });
+    const ext = req.file.originalname.split('.').pop();
+    const fileName = `logo_${req.businessId}_${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from('business-logos')
+      .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
+    if (upErr) return res.status(500).json({ error: 'Upload failed' });
+    const { data: urlData } = supabase.storage.from('business-logos').getPublicUrl(fileName);
+    res.json({ url: urlData.publicUrl });
+  } catch (err) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // PUT /api/settings/business
 router.put('/business', requireRole('owner', 'admin'), async (req, res) => {
   try {
