@@ -216,13 +216,8 @@ router.post('/clients', async (req, res) => {
       second_payment: isFull, second_payment_price: isFull ? 5000 : 0,
       third_payment: isFull, third_payment_price: isFull ? 5000 : 0,
       fourth_payment: isFull, fourth_payment_price: isFull ? 5000 : 0,
-      payment_log: isFull ? [
-        {payment:1, amount:5000, paid:true, at:now},
-        {payment:2, amount:5000, paid:true, at:now},
-        {payment:3, amount:5000, paid:true, at:now},
-        {payment:4, amount:5000, paid:true, at:now}
-      ] : [
-        {payment:1, amount:5000, paid:true, at:now},
+      payment_log: [
+        {payment:1, amount:5000, paid:false, at:null},
         {payment:2, amount:5000, paid:false, at:null},
         {payment:3, amount:5000, paid:false, at:null},
         {payment:4, amount:5000, paid:false, at:null}
