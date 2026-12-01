@@ -270,7 +270,7 @@ router.put('/clients/:id', async (req, res) => {
 
     if (error) throw error;
 
-    // Update owner user's email/username if provided
+  // Update owner user's email/username if provided
    const { ownerEmail, ownerUsername } = req.body;
    if (ownerEmail || ownerUsername) {
   // Check duplicate username
@@ -283,6 +283,25 @@ router.put('/clients/:id', async (req, res) => {
       .maybeSingle();
     if (existingUsername) return res.status(409).json({ error: 'Username already taken. Choose a different username.' });
   }
+
+  // PATCH /api/knox-admin/setup-fee/:id — update payment_log
+router.patch('/setup-fee/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { payment_log } = req.body;
+    const { data, error } = await supabase
+      .from('client_setup_fees')
+      .update({ payment_log })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch(err) {
+    console.error('Setup fee update error:', err);
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
 
   // Check duplicate email
   if (ownerEmail) {
