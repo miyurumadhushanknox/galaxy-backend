@@ -208,14 +208,13 @@ router.post('/clients', async (req, res) => {
 
     // Create setup fee record
     const isFull = (setupMethod || 'full') === 'full';
-    const now = new Date().toISOString();
     await supabase.from('client_setup_fees').insert({
       business_id: business.id,
       setup_fee_method: isFull ? 'full' : 'installment',
-      first_payment: true, first_payment_price: 5000,
-      second_payment: isFull, second_payment_price: isFull ? 5000 : 0,
-      third_payment: isFull, third_payment_price: isFull ? 5000 : 0,
-      fourth_payment: isFull, fourth_payment_price: isFull ? 5000 : 0,
+      first_payment: false, first_payment_price: 5000,
+      second_payment: false, second_payment_price: isFull ? 5000 : 0,
+      third_payment: false, third_payment_price: isFull ? 5000 : 0,
+      fourth_payment: false, fourth_payment_price: isFull ? 5000 : 0,
       payment_log: [
         {payment:1, amount:5000, paid:false, at:null},
         {payment:2, amount:5000, paid:false, at:null},
