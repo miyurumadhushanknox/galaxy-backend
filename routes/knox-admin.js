@@ -53,7 +53,7 @@ router.get('/clients', async (req, res) => {
   try {
     const { data: businesses, error } = await supabase
       .from('businesses')
-      .select('id, name, category, address, phone, owner_email, plan, is_active, is_blocked, trial_ends_at, created_at, knox_notes, knox_setup_method, knox_setup_paid, knox_sub_payments, knox_sub_amounts, knox_contact, knox_start_date')
+      .select('id, name, category, address, phone, owner_email, is_active, is_blocked, created_at, knox_contact, client_packages(id, start_date, trial, trial_ends_at, knox_setup_method, knox_setup_paid, knox_sub_payments, knox_sub_amounts, knox_notes, is_active, package_id, packages(id, key, name, billing_cycle, price, setup_fee))')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -70,9 +70,10 @@ router.get('/clients', async (req, res) => {
     
     // Calculate and save next_due_date for all clients
     for (const b of (result || [])) {
-    if (b.knox_start_date) {
-    var start = new Date(b.knox_start_date);
-    var isYearly = b.plan && b.plan.indexOf('yearly') !== -1;
+      const cp = b.client_packages?.[0];
+      if (cp?.start_date) {
+        var start = new Date(cp.start_date);
+        var isYearly = cp.packages?.key && cp.packages.key.indexOf('yearly') !== -1;
     var now = new Date();
     var candidate;
     if (isYearly) {
