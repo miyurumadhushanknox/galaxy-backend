@@ -285,10 +285,15 @@ router.put('/clients/:id', async (req, res) => {
 router.patch('/setup-fee/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { payment_log } = req.body;
+    const { payment_log, payment_index } = req.body;
     const { data, error } = await supabase
       .from('client_setup_fees')
-      .update({ payment_log })
+      .update({
+      payment_log,
+  ...(payment_index === 1 && { second_payment: true, second_payment_price: 5000 }),
+  ...(payment_index === 2 && { third_payment: true, third_payment_price: 5000 }),
+  ...(payment_index === 3 && { fourth_payment: true, fourth_payment_price: 5000 }),
+})
       .eq('id', id)
       .select()
       .single();
