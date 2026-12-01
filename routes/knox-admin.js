@@ -27,7 +27,7 @@ router.get('/ping', async (req, res) => {
     // Test DB connection by querying businesses table columns
     const { data, error } = await supabase
       .from('businesses')
-      .select('id, knox_contact, knox_start_date, knox_setup_paid')
+      .select('id, knox_contact, knox_start_date')
       .limit(1);
 
     if (error) {
@@ -187,8 +187,6 @@ router.post('/clients', async (req, res) => {
         start_date: start || new Date().toISOString().slice(0, 10),
         trial: trial || false,
         trial_ends_at: trialEndsAt,
-        knox_setup_method: setupMethod || 'full',
-        knox_setup_paid: [false, false, false, false],
         knox_sub_payments: {},
         knox_sub_amounts: {},
         knox_notes: ''
@@ -397,7 +395,7 @@ router.get('/stats', async (req, res) => {
   try {
     const { data: businesses, error } = await supabase
       .from('businesses')
-      .select('id, plan, is_active, is_blocked, trial_ends_at, knox_setup_paid, knox_sub_payments, knox_sub_amounts, knox_start_date, knox_setup_method, created_at');
+      .select('id, plan, is_active, is_blocked, trial_ends_at, knox_sub_payments, knox_sub_amounts, knox_start_date, created_at');
 
     if (error) throw error;
 
