@@ -209,17 +209,16 @@ router.post('/clients', async (req, res) => {
     await supabase.from('client_setup_fees').insert({
       business_id: business.id,
       setup_fee_method: isFull ? 'full' : 'installment',
-      first_payment: false, first_payment_price: 5000,
-      second_payment: false, second_payment_price: isFull ? 5000 : 0,
-      third_payment: false, third_payment_price: isFull ? 5000 : 0,
-      fourth_payment: false, fourth_payment_price: isFull ? 5000 : 0,
+      first_payment: true, first_payment_price: 5000,
+      second_payment: isFull ? true : false, second_payment_price: isFull ? 5000 : 0,
+      third_payment: isFull ? true : false, third_payment_price: isFull ? 5000 : 0,
+      fourth_payment: isFull ? true : false, fourth_payment_price: isFull ? 5000 : 0,
       payment_log: [
         {payment:1, amount:5000, paid:false, at:null},
         {payment:2, amount:5000, paid:false, at:null},
         {payment:3, amount:5000, paid:false, at:null},
         {payment:4, amount:5000, paid:false, at:null}
       ]
-    });
 
     res.status(201).json({ client: business });
   } catch (err) {
