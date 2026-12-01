@@ -281,6 +281,12 @@ router.put('/clients/:id', async (req, res) => {
     if (existingUsername) return res.status(409).json({ error: 'Username already taken. Choose a different username.' });
   }
 
+    } catch(err) {
+    console.error('Update client error:', err);
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
   // PATCH /api/knox-admin/setup-fee/:id — update payment_log
 router.patch('/setup-fee/:id', async (req, res) => {
   try {
