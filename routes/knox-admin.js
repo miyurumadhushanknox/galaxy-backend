@@ -280,6 +280,7 @@ router.put('/clients/:id', async (req, res) => {
       .maybeSingle();
     if (existingUsername) return res.status(409).json({ error: 'Username already taken. Choose a different username.' });
   }
+   }
     res.json(data);
     } catch(err) {
     console.error('Update client error:', err);
