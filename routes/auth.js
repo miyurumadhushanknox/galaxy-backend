@@ -212,4 +212,21 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+// GET /api/auth/setup-fee — get client's own setup fee record
+router.get('/setup-fee', requireAuth, async (req, res) => {
+  try {
+    const businessId = req.user.business_id;
+    const { data, error } = await supabase
+      .from('client_setup_fees')
+      .select('*')
+      .eq('business_id', businessId)
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch(err) {
+    console.error('Setup fee fetch error:', err);
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
 module.exports = router;
