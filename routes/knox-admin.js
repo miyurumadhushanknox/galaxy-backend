@@ -206,6 +206,17 @@ router.post('/clients', async (req, res) => {
       { business_id: business.id, name: 'Bank Transfer', sort_order: 1 }
     ]);
 
+    // Create setup fee record
+    const isFull = (setupMethod || 'full') === 'full';
+    await supabase.from('client_setup_fees').insert({
+      business_id: business.id,
+      setup_fee_method: isFull ? 'full' : 'installment',
+      first_payment: true, first_payment_price: 5000,
+      second_payment: isFull, second_payment_price: isFull ? 5000 : 0,
+      third_payment: isFull, third_payment_price: isFull ? 5000 : 0,
+      fourth_payment: isFull, fourth_payment_price: isFull ? 5000 : 0,
+    });
+
     res.status(201).json({ client: business });
   } catch (err) {
     console.error('Knox create client error:', err);
