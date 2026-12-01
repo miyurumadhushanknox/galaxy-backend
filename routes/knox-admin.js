@@ -105,6 +105,7 @@ router.post('/clients', async (req, res) => {
     const {
       businessName, category, address, phone,
       plan, start, setupMethod, trial, logoUrl,
+      timezone, dateFormat, timeFormat, currency,
       ownerFirstName, ownerLastName, ownerEmail, ownerUsername, ownerPassword
     } = req.body;
 
@@ -183,7 +184,7 @@ router.post('/clients', async (req, res) => {
     if (userError) throw userError;
 
     // Default settings
-    await supabase.from('business_settings').insert({ business_id: business.id });
+    await supabase.from('business_settings').insert({ business_id: business.id, timezone: timezone || 'Asia/Colombo', date_format: dateFormat || 'DD.MM.YYYY', time_format: timeFormat || '24hr', currency: currency || 'LKR' });
     await supabase.from('delivery_methods').insert([
       { business_id: business.id, name: 'No Delivery', price: 0, sort_order: 0 },
       { business_id: business.id, name: 'Koombiyo', price: 400, sort_order: 1 }
