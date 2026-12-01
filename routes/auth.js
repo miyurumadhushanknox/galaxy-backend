@@ -215,7 +215,7 @@ router.post('/reset-password', async (req, res) => {
 // GET /api/auth/setup-fee — get client's own setup fee record
 router.get('/setup-fee', authMiddleware, async (req, res) => {
   try {
-    const businessId = req.user.business_id;
+    const businessId = req.user.businessId;
     const { data, error } = await supabase
       .from('client_setup_fees')
       .select('*')
