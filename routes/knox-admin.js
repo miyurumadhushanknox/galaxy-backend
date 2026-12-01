@@ -237,20 +237,18 @@ router.put('/clients/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = {};
-
     const allowed = [
-      'name', 'phone', 'owner_email', 'plan', 'is_active', 'is_blocked',
-      'trial_ends_at', 'knox_contact', 'knox_start_date', 'knox_setup_method',
-      'knox_setup_paid', 'knox_sub_payments', 'knox_sub_amounts', 'knox_notes', 'knox_outstanding'
+      'name', 'phone', 'owner_email', 'is_active', 'is_blocked',
+      'trial_ends_at', 'knox_contact', 'knox_start_date',
+      'knox_sub_payments', 'knox_sub_amounts', 'knox_notes', 'knox_outstanding'
     ];
 
     // Map incoming camelCase to DB columns
     const fieldMap = {
       businessName: 'name', phone: 'phone', email: 'owner_email',
-      plan: 'plan', isActive: 'is_active', isBlocked: 'is_blocked',
+      isActive: 'is_active', isBlocked: 'is_blocked',
       trialEndsAt: 'trial_ends_at', contact: 'knox_contact',
-      start: 'knox_start_date', setupMethod: 'knox_setup_method',
-      setupPaid: 'knox_setup_paid', subPayments: 'knox_sub_payments',
+      start: 'knox_start_date', subPayments: 'knox_sub_payments',
       subAmounts: 'knox_sub_amounts', notes: 'knox_notes', outstanding: 'knox_outstanding'
     };
 
