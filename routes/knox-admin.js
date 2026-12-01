@@ -117,23 +117,15 @@ router.post('/clients', async (req, res) => {
     const { data: business, error: bizError } = await supabase
       .from('businesses')
       .insert({
-        name: businessName.trim(),
-        phone: phone.trim(),
-        owner_email: null,
-        category: category ? category.trim() : null,
-        address: address ? address.trim() : null,
-        logo_url: logoUrl || null,
-        plan: plan || 'monthly2k',
-        is_active: true,
-        is_blocked: false,
-        trial_ends_at: trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : null,
-        knox_contact: '',
-        knox_start_date: start || new Date().toISOString().slice(0, 10),
-        knox_setup_method: setupMethod || 'full',
-        knox_setup_paid: [false, false, false, false],
-        knox_sub_payments: {},
-        knox_sub_amounts: {},
-        knox_notes: ''
+      name: businessName.trim(),
+      phone: phone.trim(),
+      owner_email: null,
+      category: category ? category.trim() : null,
+      address: address ? address.trim() : null,
+      logo_url: logoUrl || null,
+      is_active: true,
+      is_blocked: false,
+      knox_contact: ''
       })
       .select()
       .single();
@@ -182,6 +174,25 @@ router.post('/clients', async (req, res) => {
       });
 
     if (userError) throw userError;
+
+
+    // Link client package
+    const { data: pkg } = await supabase.from('packages').select('id').eq('key', plan || 'monthly2k').single();
+    if (pkg) {
+      const trialEndsAt = trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : null;
+      await supabase.from('client_packages').insert({
+        business_id: business.id,
+        package_id: pkg.id,
+        start_date: start || new Date().toISOString().slice(0, 10),
+        trial: trial || false,
+        trial_ends_at: trialEndsAt,
+        knox_setup_method: setupMethod || 'full',
+        knox_setup_paid: [false, false, false, false],
+        knox_sub_payments: {},
+        knox_sub_amounts: {},
+        knox_notes: ''
+      });
+    }
 
     // Default settings
     await supabase.from('business_settings').insert({ business_id: business.id, timezone: timezone || 'Asia/Colombo', date_format: dateFormat || 'DD.MM.YYYY', time_format: timeFormat || '24hr', currency: currency || 'LKR' });
