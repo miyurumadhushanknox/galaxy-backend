@@ -378,10 +378,37 @@ router.post('/clients/:id/cancel-trial', async (req, res) => {
 // POST /api/knox-admin/clients/:id/activate-plan
 // ──────────────────────────────────────────
 router.post('/clients/:id/activate-plan', async (req, res) => {
-  try {
+    try {
     const { id } = req.params;
     const { plan } = req.body;
     if (!plan) return res.status(400).json({ error: 'Plan is required' });
+
+    // Get current package info before changing
+    const { data: currentPkg } = await supabase
+      .from('client_packages')
+      .select('package_id, package_history, packages(name, billing_cycle)')
+      .eq('business_id', id)
+      .eq('is_active', true)
+      .single();
+
+    // Append current plan to history before switching
+    const history = currentPkg?.package_history || [];
+    if (currentPkg?.package_id) {
+      history.push({
+        package_id: currentPkg.package_id,
+        package_name: currentPkg.packages?.name || null,
+        billing_cycle: currentPkg.packages?.billing_cycle || null,
+        changed_at: new Date().toISOString().split('T')[0]
+      });
+    }
+
+    // Update client_packages with new plan and history
+    await supabase
+      .from('client_packages')
+      .update({ package_id: plan, package_history: history })
+      .eq('business_id', id)
+      .eq('is_active', true);
+
     const { data, error } = await supabase
       .from('businesses')
       .update({ plan, trial_ends_at: null, is_blocked: false, is_active: true })
