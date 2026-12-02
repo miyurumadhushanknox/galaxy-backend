@@ -27,7 +27,7 @@ router.get('/ping', async (req, res) => {
     // Test DB connection by querying businesses table columns
     const { data, error } = await supabase
       .from('businesses')
-      .select('id, knox_contact, knox_start_date')
+      .select('id, knox_contact')
       .limit(1);
 
     if (error) {
@@ -243,7 +243,7 @@ router.put('/clients/:id', async (req, res) => {
     const updates = {};
     const allowed = [
       'name', 'phone', 'owner_email', 'is_active', 'is_blocked',
-      'trial_ends_at', 'knox_contact', 'knox_start_date',
+      'trial_ends_at', 'knox_contact',
       'knox_sub_payments', 'knox_sub_amounts', 'knox_notes', 'knox_outstanding'
     ];
 
@@ -251,7 +251,7 @@ router.put('/clients/:id', async (req, res) => {
       businessName: 'name', phone: 'phone', email: 'owner_email',
       isActive: 'is_active', isBlocked: 'is_blocked',
       trialEndsAt: 'trial_ends_at', contact: 'knox_contact',
-      start: 'knox_start_date', subPayments: 'knox_sub_payments',
+      subPayments: 'knox_sub_payments',
       subAmounts: 'knox_sub_amounts', notes: 'knox_notes', outstanding: 'knox_outstanding'
     };
 
@@ -310,7 +310,7 @@ router.put('/clients/:id', async (req, res) => {
     }
 
     // Calculate and save next_due_date
-    if (data && data.knox_start_date) {
+    if (false) {
       var start = new Date(data.knox_start_date);
       var isYearly = data.plan && data.plan.indexOf('yearly') !== -1;
       var now = new Date();
@@ -430,7 +430,7 @@ router.get('/stats', async (req, res) => {
   try {
     const { data: businesses, error } = await supabase
       .from('businesses')
-      .select('id, plan, is_active, is_blocked, trial_ends_at, knox_sub_payments, knox_sub_amounts, knox_start_date, created_at');
+      .select('id, plan, is_active, is_blocked, trial_ends_at, knox_sub_payments, knox_sub_amounts, created_at');
 
     if (error) throw error;
 
