@@ -544,4 +544,39 @@ router.get('/orders', async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
+
+// ── Client Invoices ──────────────────────────────────────────
+// GET /api/knox/clients/:id/invoices
+router.get('/clients/:id/invoices', async (req, res) => {
+  const { data, error } = await supabase
+    .from('client_invoices')
+    .select('*')
+    .eq('business_id', req.params.id)
+    .order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+// POST /api/knox/clients/:id/invoices
+router.post('/clients/:id/invoices', async (req, res) => {
+  const { business_name, invoice_number, amount, billing_cycle, period_start, period_end, due_date, notes } = req.body;
+  const { data, error } = await supabase
+    .from('client_invoices')
+    .insert({ business_id: req.params.id, business_name, invoice_number, amount, billing_cycle, period_start, period_end, due_date, status: 'unpaid', notes })
+    .select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+// PUT /api/knox/invoices/:id/pay
+router.put('/invoices/:id/pay', async (req, res) => {
+  const { payment_method } = req.body;
+  const { data, error } = await supabase
+    .from('client_invoices')
+    .update({ status: 'paid', paid_date: new Date().toISOString(), payment_method })
+    .eq('id', req.params.id)
+    .select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
 module.exports = router;
