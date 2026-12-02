@@ -209,23 +209,33 @@ async function updateDueDateHistory() {
 
   for (const pkg of packages || []) {
     const firstDate = pkg.trial && pkg.trial_ends_at
-      ? new Date(pkg.trial_ends_at).toISOString().split('T')[0]
-      : pkg.start_date;
+  ? new Date(pkg.trial_ends_at).toISOString().split('T')[0]
+  : pkg.start_date;
 
-    if (!firstDate) continue;
+if (!firstDate) continue;
 
-    const history = [];
-    let current = new Date(firstDate);
-    const today = new Date();
+const history = [];
+const today = new Date();
 
-    while (current <= today) {
-      history.push(current.toISOString().split('T')[0]);
-      if (pkg.billing_cycle === 'yearly') {
-        current = new Date(current.setFullYear(current.getFullYear() + 1));
-      } else {
-        current = new Date(current.setMonth(current.getMonth() + 1));
-      }
+  if (pkg.billing_cycle === 'per_order') {
+  // Due on 1st of every month after firstDate
+  let current = new Date(firstDate);
+  current = new Date(current.getFullYear(), current.getMonth() + 1, 1); // next 1st
+  while (current <= today) {
+    history.push(current.toISOString().split('T')[0]);
+    current = new Date(current.getFullYear(), current.getMonth() + 1, 1);
+  }
+  } else {
+  let current = new Date(firstDate);
+  while (current <= today) {
+    history.push(current.toISOString().split('T')[0]);
+    if (pkg.billing_cycle === 'yearly') {
+      current = new Date(current.setFullYear(current.getFullYear() + 1));
+    } else {
+      current = new Date(current.setMonth(current.getMonth() + 1));
     }
+  }
+  }
 
     await supabase
       .from('client_packages')
