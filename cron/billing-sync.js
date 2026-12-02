@@ -196,6 +196,43 @@ async function generateInvoices() {
 
 // Run every day at midnight Sri Lanka time (18:30 UTC)
 const cron = require('node-cron');
-cron.schedule('30 18 * * *', generateInvoices);
+cron.schedule('30 18 * * *', async () => {
+  await generateInvoices();
+  await updateDueDateHistory();
+});
 
-module.exports = { syncAllBilling, generateInvoices };
+async function updateDueDateHistory() {
+  const { data: packages } = await supabase
+    .from('client_packages')
+    .select('id, start_date, trial, trial_ends_at, billing_cycle, package_id, due_date_history, next_due_date')
+    .eq('is_active', true);
+
+  for (const pkg of packages || []) {
+    const firstDate = pkg.trial && pkg.trial_ends_at
+      ? new Date(pkg.trial_ends_at).toISOString().split('T')[0]
+      : pkg.start_date;
+
+    if (!firstDate) continue;
+
+    const history = [];
+    let current = new Date(firstDate);
+    const today = new Date();
+
+    while (current <= today) {
+      history.push(current.toISOString().split('T')[0]);
+      if (pkg.billing_cycle === 'yearly') {
+        current = new Date(current.setFullYear(current.getFullYear() + 1));
+      } else {
+        current = new Date(current.setMonth(current.getMonth() + 1));
+      }
+    }
+
+    await supabase
+      .from('client_packages')
+      .update({ due_date_history: history })
+      .eq('id', pkg.id);
+  }
+  console.log('[billing] due_date_history updated for all clients');
+}
+
+module.exports = { syncAllBilling, generateInvoices, updateDueDateHistory }

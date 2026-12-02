@@ -587,4 +587,11 @@ router.post('/run-billing', async (req, res) => {
   res.json({ ok: true, message: 'Invoice generation complete' });
 });
 
+// POST /api/knox-admin/update-due-history
+router.post('/update-due-history', async (req, res) => {
+  const { updateDueDateHistory } = require('../cron/billing-sync');
+  await updateDueDateHistory();
+  res.json({ ok: true });
+});
+
 module.exports = router;
