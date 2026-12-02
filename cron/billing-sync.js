@@ -115,4 +115,87 @@ await supabase.from('businesses').update({
 setInterval(syncAllBilling, 60 * 60 * 1000);
 syncAllBilling();
 
-module.exports = syncAllBilling;
+// General Invoices
+async function generateInvoices() {
+  console.log('🧾 Invoice generation started:', new Date().toISOString());
+  const today = new Date().toISOString().slice(0, 10);
+
+  const { data: packages, error } = await supabase
+    .from('client_packages')
+    .select('*, businesses(id, name), packages(id, key, name, price, billing_cycle)')
+    .eq('is_active', true)
+    .lte('next_due_date', today);
+
+  if (error) { console.error('❌ Invoice gen error:', error.message); return; }
+  if (!packages || packages.length === 0) { console.log('✅ No invoices due.'); return; }
+
+  for (const cp of packages) {
+    const business = cp.businesses;
+    const pkg = cp.packages;
+    if (!business || !pkg || !cp.next_due_date) continue;
+
+    // Skip if still in trial
+    if (cp.trial && cp.trial_ends_at && new Date(cp.trial_ends_at) > new Date()) continue;
+
+    // Skip if invoice already exists for this period
+    const { data: existing } = await supabase
+      .from('client_invoices')
+      .select('id')
+      .eq('business_id', business.id)
+      .eq('period_start', cp.next_due_date)
+      .limit(1);
+    if (existing && existing.length > 0) continue;
+
+    // Calculate amount
+    let amount = pkg.price || 0;
+    const billingCycle = pkg.billing_cycle || 'monthly';
+
+    if (billingCycle === 'perorder') {
+      const monthStart = today.slice(0, 7) + '-01';
+      const { data: orders } = await supabase
+        .from('orders')
+        .select('id')
+        .eq('business_id', business.id)
+        .eq('status', 'delivered')
+        .gte('delivered_at', monthStart)
+        .lte('delivered_at', today);
+      amount = (orders?.length || 0) * 7;
+    }
+
+    // Calculate next due date
+    const currentDue = new Date(cp.next_due_date + 'T00:00:00');
+    let nextDue;
+    if (billingCycle === 'yearly') {
+      nextDue = new Date(currentDue.setFullYear(currentDue.getFullYear() + 1));
+    } else {
+      nextDue = new Date(currentDue.setMonth(currentDue.getMonth() + 1));
+    }
+    const nextDueStr = nextDue.toISOString().slice(0, 10);
+
+    const invoiceNumber = 'INV-' + business.id.slice(0, 6).toUpperCase() + '-' + Date.now();
+
+    await supabase.from('client_invoices').insert({
+      business_id: business.id,
+      business_name: business.name,
+      invoice_number: invoiceNumber,
+      amount,
+      billing_cycle: billingCycle,
+      period_start: cp.next_due_date,
+      period_end: nextDueStr,
+      due_date: cp.next_due_date,
+      status: 'unpaid',
+      notes: pkg.name
+    });
+
+    await supabase.from('client_packages').update({ next_due_date: nextDueStr }).eq('id', cp.id);
+
+    console.log(`🧾 Invoice created: ${business.name} — ${pkg.name} — Rs. ${amount}`);
+  }
+  console.log('✅ Invoice generation done.');
+}
+
+// Run every day at midnight Sri Lanka time (18:30 UTC)
+const cron = require('node-cron');
+cron.schedule('30 18 * * *', generateInvoices);
+
+module.exports = { syncAllBilling, generateInvoices };

@@ -579,4 +579,12 @@ router.put('/invoices/:id/pay', async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
+
+// POST /api/knox-admin/run-billing
+router.post('/run-billing', async (req, res) => {
+  const { generateInvoices } = require('../cron/billing-sync');
+  await generateInvoices();
+  res.json({ ok: true, message: 'Invoice generation complete' });
+});
+
 module.exports = router;
