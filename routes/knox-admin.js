@@ -178,15 +178,19 @@ router.post('/clients', async (req, res) => {
 
 
     // Link client package
-    const { data: pkg } = await supabase.from('packages').select('id').eq('key', plan || 'monthly2k').single();
+    const { data: pkg } = await supabase.from('packages').select('id, name, billing_cycle').eq('key', plan || 'monthly2k').single();
     if (pkg) {
       const trialEndsAt = trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : null;
       await supabase.from('client_packages').insert({
         business_id: business.id,
         package_id: pkg.id,
+        package_name: pkg.name,
+        billing_cycle: pkg.billing_cycle,
+        business_name: businessName,
         start_date: start || new Date().toISOString().slice(0, 10),
         trial: trial || false,
         trial_ends_at: trialEndsAt,
+        next_due_date: trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) : (start || new Date().toISOString().slice(0, 10)),
         knox_sub_payments: {},
         knox_sub_amounts: {},
         knox_notes: ''
