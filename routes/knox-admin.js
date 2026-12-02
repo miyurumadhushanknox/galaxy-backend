@@ -190,7 +190,13 @@ router.post('/clients', async (req, res) => {
         start_date: start || new Date().toISOString().slice(0, 10),
         trial: trial || false,
         trial_ends_at: trialEndsAt,
-        next_due_date: trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) : (start || new Date().toISOString().slice(0, 10)),
+        next_due_date: (() => {
+          const base = trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) : new Date(start || Date.now());
+          if (pkg.billing_cycle === 'yearly') base.setFullYear(base.getFullYear() + 1);
+          else if (pkg.billing_cycle === 'per_order') { base.setMonth(base.getMonth() + 1); base.setDate(1); }
+          else base.setMonth(base.getMonth() + 1);
+          return base.toISOString().slice(0, 10);
+        })(),
         knox_sub_payments: {},
         knox_sub_amounts: {},
         knox_notes: ''
