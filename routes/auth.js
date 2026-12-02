@@ -98,8 +98,15 @@ router.get('/me', authMiddleware, async (req, res) => {
     if (error || !business) return res.status(404).json({ error: 'Business not found', debug: error?.message, businessId: req.user.businessId });
     if (business.is_blocked) { return res.json({ business, isBlocked: true }); }
 
-// Calculate next renewal date
-res.json({ business });
+// Get next due date from client_packages
+const { data: cp } = await supabase
+  .from('client_packages')
+  .select('next_due_date')
+  .eq('business_id', business.id)
+  .order('created_at', { ascending: false })
+  .limit(1)
+  .single();
+res.json({ business, nextDueDate: cp?.next_due_date || null });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
