@@ -402,10 +402,18 @@ router.post('/clients/:id/activate-plan', async (req, res) => {
       });
     }
 
+    // Look up package UUID from key
+    const { data: pkgData } = await supabase
+      .from('packages')
+      .select('id')
+      .eq('key', plan)
+      .single();
+    if (!pkgData) throw new Error('Package not found: ' + plan);
+
     // Update client_packages with new plan and history
     await supabase
       .from('client_packages')
-      .update({ package_id: plan, package_history: history })
+      .update({ package_id: pkgData.id, package_history: history })
       .eq('business_id', id)
       .eq('is_active', true);
 
