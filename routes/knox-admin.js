@@ -411,7 +411,7 @@ router.post('/clients/:id/activate-plan', async (req, res) => {
 
     const { data, error } = await supabase
       .from('businesses')
-      .update({ plan, trial_ends_at: null, is_blocked: false, is_active: true })
+      .update({ trial_ends_at: null, is_blocked: false, is_active: true })
       .eq('id', id)
       .select()
       .single();
