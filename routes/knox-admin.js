@@ -341,6 +341,7 @@ router.patch('/setup-fee/:id', async (req, res) => {
       .from('client_setup_fees')
       .update({
         payment_log,
+        ...(payment_index === 0 && { first_payment: true, first_payment_price: 5000 }),
         ...(payment_index === 1 && { second_payment: true, second_payment_price: 5000 }),
         ...(payment_index === 2 && { third_payment: true, third_payment_price: 5000 }),
         ...(payment_index === 3 && { fourth_payment: true, fourth_payment_price: 5000 }),
