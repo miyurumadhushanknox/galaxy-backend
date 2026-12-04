@@ -472,7 +472,11 @@ router.get('/stats', async (req, res) => {
 
       const planAmt = PLAN_AMOUNTS[b.plan];
       const setupFee = SETUP_FEES[b.plan] || 20000;
-      const setupPaid = b.knox_setup_paid || [false, false, false, false];
+      const setupPaid = b.client_setup_fees?.[0] ? [
+        b.client_setup_fees[0].first_payment||false, 
+        b.client_setup_fees[0].second_payment||false, 
+        b.client_setup_fees[0].third_payment||false, 
+        b.client_setup_fees[0].fourth_payment||false] : [false,false,false,false];
       const subPayments = b.knox_sub_payments || {};
       const subAmounts = b.knox_sub_amounts || {};
 
