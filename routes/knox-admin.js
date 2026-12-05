@@ -225,8 +225,24 @@ router.post('/clients', async (req, res) => {
   {payment:2, amount:5000, paid:isFull ? true : false, at: isFull ? new Date().toISOString() : null},
   {payment:3, amount:5000, paid:isFull ? true : false, at: isFull ? new Date().toISOString() : null},
   {payment:4, amount:5000, paid:isFull ? true : false, at: isFull ? new Date().toISOString() : null}
-]
+  ]
     });
+    // Insert into client_invoices for full setup fee payment
+    if(isFull) {
+    const invNum = 'SF-' + (business.id||'').slice(0,6).toUpperCase() + '-0';
+    await supabase.from('client_invoices').upsert({
+          business_id: business.id,
+          business_name: business.name || '',
+          client_package_id: business.client_package_id || null,
+          invoice_number: invNum,
+          amount: 20000,
+          paid_date: new Date().toISOString(),
+          payment_method: 'full',
+          status: 'paid',
+          notes: 'Setup Fee Full Payment',
+          billing_cycle: 'one-time'
+        }, { onConflict: 'invoice_number' });
+      }
     res.status(201).json({ client: business });
     } catch (err) {
     console.error('Knox create client error:', err);
