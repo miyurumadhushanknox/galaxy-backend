@@ -228,7 +228,6 @@ router.post('/clients', async (req, res) => {
   ]
     });
     // Insert into client_invoices for full setup fee payment
-    console.log('DEBUG full payment client:', JSON.stringify({ id: business.id, name: business.name, isFull }));
     if(isFull) {
     const invNum = 'SF-' + (business.id||'').slice(0,6).toUpperCase() + '-0';
     const { error: invErr } = await supabase.from('client_invoices').upsert({
@@ -246,6 +245,36 @@ router.post('/clients', async (req, res) => {
     if(invErr) console.error('client_invoices upsert error:', invErr);
     else console.log('client_invoices saved OK:', invNum);
       }
+
+// Send Setup invoice email
+try {
+  const { data: ownerUser } = await supabase.from('users').select('email').eq('business_id', business.id).single();
+  if(ownerUser?.email) {
+    const nodemailer = require('nodemailer');
+    const transporter = nodemailer.createTransport({ service:'gmail', auth:{ user:process.env.EMAIL_USER, pass:process.env.EMAIL_PASS }});
+    const invLabel = isFull ? 'Full Payment' : 'Installment 1 of 4';
+    const invNum = isFull ? 'SF-'+(business.id||'').slice(0,6).toUpperCase()+'-0' : 'SF-'+(business.id||'').slice(0,6).toUpperCase()+'-1';
+    await transporter.sendMail({
+      from: `"Galaxy" <${process.env.EMAIL_USER}>`,
+      to: ownerUser.email,
+      subject: `Galaxy Invoice — Setup Fee ${invLabel}`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+        <h2 style="color:#18182b">Galaxy Invoice</h2>
+        <p>Hi ${business.name},</p>
+        <p>Thank you for your payment. Here are your invoice details:</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px 0;color:#9090b8">Invoice No</td><td style="padding:8px 0;font-weight:600">${invNum}</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System — Setup Fee (${invLabel})</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Amount</td><td style="padding:8px 0;font-weight:600">LKR ${isFull?'20,000':'5,000'}</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Method</td><td style="padding:8px 0">${isFull?'Full':'Installment'}</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Date</td><td style="padding:8px 0">${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td></tr>
+        </table>
+        <p style="color:#9090b8;font-size:12px">KNOX · Galaxy Stock Management System</p>
+      </div>`
+    });
+  }
+} catch(emailErr) { console.error('Invoice email error:', emailErr); }
+
     if(!isFull) {
         const invNum = 'SF-' + (business.id||'').slice(0,6).toUpperCase() + '-1';
         await supabase.from('client_invoices').upsert({
@@ -400,6 +429,34 @@ router.patch('/setup-fee/:id', async (req, res) => {
         notes: 'Setup Fee Payment ' + (payment_index+1) + ' of 4',
         billing_cycle: 'one-time'
         }, { onConflict: 'invoice_number' });
+
+// Send Setup invoice email
+try {
+  const { data: ownerUser } = await supabase.from('users').select('email').eq('business_id', data.business_id).single();
+  if(ownerUser?.email) {
+    const nodemailer = require('nodemailer');
+    const transporter = nodemailer.createTransport({ service:'gmail', auth:{ user:process.env.EMAIL_USER, pass:process.env.EMAIL_PASS }});
+    await transporter.sendMail({
+      from: `"Galaxy" <${process.env.EMAIL_USER}>`,
+      to: ownerUser.email,
+      subject: `Galaxy Invoice — Setup Fee Installment ${payment_index+1} of 4`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+        <h2 style="color:#18182b">Galaxy Invoice</h2>
+        <p>Hi ${bizData?.name || ''},</p>
+        <p>Thank you for your payment. Here are your invoice details:</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px 0;color:#9090b8">Invoice No</td><td style="padding:8px 0;font-weight:600">${invNum}</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System — Setup Fee Installment ${payment_index+1} of 4</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Amount</td><td style="padding:8px 0;font-weight:600">LKR 5,000</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Method</td><td style="padding:8px 0">Installment</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Date</td><td style="padding:8px 0">${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td></tr>
+        </table>
+        <p style="color:#9090b8;font-size:12px">KNOX · Galaxy Stock Management System</p>
+      </div>`
+    });
+  }
+} catch(emailErr) { console.error('Invoice email error:', emailErr); }
+
     res.json(data);
   } catch(err) {
     console.error('Setup fee update error:', err);
