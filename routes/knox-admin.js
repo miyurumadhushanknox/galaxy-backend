@@ -16,72 +16,64 @@ const transporter = nodemailer.createTransport({ service:'gmail', auth:{ user:pr
 
 function generateInvoicePDF(invNum, bizName, amount, method, description, date) {
   return new Promise((resolve) => {
-    const PDFDocument = require('pdfkit');
     const doc = new PDFDocument({ margin: 50, size: 'A4' });
     const chunks = [];
     doc.on('data', c => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.image(require('path').join(__dirname, '..', 'logo.png'), margin, 30, { width: 150 });
     const W = 595, margin = 50;
 
     // INVOICE title (top right)
-    doc.fontSize(28).fillColor('#1e1e1e').font('Helvetica-Bold').text('INVOICE', { align: 'right' });
-    doc.fontSize(10).fillColor('#828282').font('Helvetica').text(invNum, { align: 'right' });
+    doc.fontSize(28).fillColor('#1e1e1e').font('Helvetica-Bold').text('INVOICE', margin, 40, { width: W - margin*2, align: 'right' });
+    doc.fontSize(10).fillColor('#828282').font('Helvetica').text(invNum, margin, 72, { width: W - margin*2, align: 'right' });
 
     // PAID stamp (top right)
-    doc.rect(W - margin - 20, doc.y + 2, 70, 24).stroke('#16a34a');
-    doc.fontSize(13).fillColor('#16a34a').font('Helvetica-Bold').text('PAID', { align: 'right' });
+    doc.roundedRect(W - margin - 70, 80, 70, 24, 3).strokeColor('#16a34a').lineWidth(2).stroke();
+    doc.fontSize(13).fillColor('#16a34a').font('Helvetica-Bold').text('PAID', W - margin - 70, 88, { width: 70, align: 'center' });
 
     // Divider
-    doc.moveDown(0.5);
-    doc.moveTo(margin, doc.y).lineTo(W - margin, doc.y).strokeColor('#dcdcdc').lineWidth(1).stroke();
-    doc.moveDown(1);
+    doc.moveTo(margin, 113).lineTo(W - margin, 113).strokeColor('#dcdcdc').lineWidth(1).stroke();
 
     // Billed to
-    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('BILLED TO', margin, doc.y);
-    doc.fontSize(13).fillColor('#1e1e1e').font('Helvetica-Bold').text(bizName || '', margin, doc.y + 4);
+    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('BILLED TO', margin, 133);
+    doc.fontSize(13).fillColor('#1e1e1e').font('Helvetica-Bold').text(bizName || '', margin, 150);
 
     // Invoice date (right side)
-    const y1 = doc.y - 20;
-    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('INVOICE DATE', { align: 'right' });
-    doc.fontSize(11).fillColor('#1e1e1e').font('Helvetica-Bold').text(date, { align: 'right' });
-
-    doc.moveDown(2);
+    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('INVOICE DATE', margin, 133, { width: W - margin*2, align: 'right' });
+    doc.fontSize(11).fillColor('#1e1e1e').font('Helvetica-Bold').text(date, margin, 148, { width: W - margin*2, align: 'right' });
 
     // Section title
-    doc.fontSize(10).fillColor('#dc3232').font('Helvetica-Bold').text('SETUP FEE DETAILS', margin, doc.y);
-    doc.moveTo(margin, doc.y + 2).lineTo(W - margin, doc.y + 2).strokeColor('#dc3232').lineWidth(0.5).stroke();
-    doc.moveDown(1);
+    doc.fontSize(10).fillColor('#dc3232').font('Helvetica-Bold').text('SETUP FEE DETAILS', margin, 193);
+    doc.moveTo(margin, 198).lineTo(W - margin, 198).strokeColor('#dc3232').lineWidth(0.5).stroke();
 
     // Table header
-    doc.fontSize(8).fillColor('#828282').font('Helvetica-Bold').text('DESCRIPTION', margin, doc.y, { continued: true, width: 350 });
-    doc.text('AMOUNT', { align: 'right' });
-    doc.moveTo(margin, doc.y + 2).lineTo(W - margin, doc.y + 2).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
-    doc.moveDown(0.8);
+    doc.fontSize(8).fillColor('#828282').font('Helvetica-Bold').text('DESCRIPTION', margin, 216);
+    doc.text('AMOUNT', margin, 216, { width: W - margin*2, align: 'right' });
+    doc.moveTo(margin, 221).lineTo(W - margin, 221).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
 
     // Table row
-    doc.fontSize(10).fillColor('#1e1e1e').font('Helvetica').text(description, margin, doc.y, { continued: true, width: 350 });
-    doc.font('Helvetica-Bold').text('LKR ' + amount.toLocaleString(), { align: 'right' });
-    doc.moveTo(margin, doc.y + 2).lineTo(W - margin, doc.y + 2).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
-    doc.moveDown(1);
+    doc.fontSize(10).fillColor('#1e1e1e').font('Helvetica').text(description, margin, 238);
+    doc.font('Helvetica-Bold').text('LKR ' + amount.toLocaleString(), margin, 238, { width: W - margin*2, align: 'right' });
+    doc.moveTo(margin, 248).lineTo(W - margin, 248).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
 
     // Total
-    doc.fontSize(12).fillColor('#1e1e1e').font('Helvetica-Bold').text('Total', margin, doc.y, { continued: true, width: 350 });
-    doc.fillColor('#dc3232').text('LKR ' + amount.toLocaleString(), { align: 'right' });
-
-    doc.moveDown(2);
+    doc.fontSize(12).fillColor('#1e1e1e').font('Helvetica-Bold').text('Total', margin, 268);
+    doc.fillColor('#dc3232').text('LKR ' + amount.toLocaleString(), margin, 268, { width: W - margin*2, align: 'right' });
 
     // Payment status
-    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('PAYMENT STATUS', { align: 'right' });
-    doc.fontSize(11).fillColor('#16a34a').font('Helvetica-Bold').text('Paid', { align: 'right' });
+    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('PAYMENT STATUS', margin, 318, { width: W - margin*2, align: 'right' });
+    doc.fontSize(11).fillColor('#16a34a').font('Helvetica-Bold').text('Paid', margin, 333, { width: W - margin*2, align: 'right' });
+
+    // Footer divider
+    doc.moveTo(margin, 740).lineTo(W - margin, 740).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
 
     // Footer
-    doc.moveTo(margin, 740).lineTo(W - margin, 740).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
-    doc.fontSize(9).fillColor('#828282').font('Helvetica-Bold').text('KNOX', margin, 750, { continued: true, width: 300 });
-    doc.fontSize(8).fillColor('#828282').font('Helvetica').text(invNum, { align: 'right' });
-    doc.fontSize(8).font('Helvetica').text('Biyagama, Western Province, Sri Lanka', margin, 762, { continued: true, width: 300 });
-    doc.text('Generated by Galaxy System', { align: 'right' });
-    doc.text('hello@knoxlive.com', margin, 774, { continued: true, width: 300 });
-    doc.text('Thank you for your business!', { align: 'right' });
+    doc.fontSize(9).fillColor('#828282').font('Helvetica-Bold').text('KNOX', margin, 758);
+    doc.fontSize(8).font('Helvetica').text('Biyagama, Western Province, Sri Lanka', margin, 770);
+    doc.text('hello@knoxlive.com', margin, 782);
+    doc.text(invNum, margin, 758, { width: W - margin*2, align: 'right' });
+    doc.text('Generated by Galaxy System', margin, 770, { width: W - margin*2, align: 'right' });
+    doc.text('Thank you for your business!', margin, 782, { width: W - margin*2, align: 'right' });
 
     doc.end();
   });
