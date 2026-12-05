@@ -350,6 +350,20 @@ router.patch('/setup-fee/:id', async (req, res) => {
       .select()
       .single();
     if (error) throw error;
+    // Insert into client_invoices for setup fee payment
+      const paymentLabels = ['first_payment','second_payment','third_payment','fourth_payment'];
+      const priceCols = ['first_payment_price','second_payment_price','third_payment_price','fourth_payment_price'];
+      const invNum = 'SF-' + (data.business_id||'').slice(0,6).toUpperCase() + '-' + (payment_index+1);
+      await supabase.from('client_invoices').insert({
+        business_id: data.business_id,
+        invoice_number: invNum,
+        amount: data[priceCols[payment_index]] || 5000,
+        paid_date: new Date().toISOString(),
+        payment_method: data.setup_fee_method || 'Setup Fee',
+        status: 'paid',
+        notes: 'Setup Fee Payment ' + (payment_index+1) + ' of 4',
+        billing_cycle: 'one-time'
+      });
     res.json(data);
   } catch(err) {
     console.error('Setup fee update error:', err);
