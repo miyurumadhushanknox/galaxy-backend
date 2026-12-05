@@ -20,8 +20,8 @@ function generateInvoicePDF(invNum, bizName, amount, method, description, date) 
     const chunks = [];
     doc.on('data', c => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.image(require('path').join(__dirname, '..', 'logo.png'), margin, 30, { width: 150 });
     const W = 595, margin = 50;
+    doc.image(require('path').join(__dirname, '..', 'logo.png'), margin, 30, { width: 150 });
 
     // INVOICE title (top right)
     doc.fontSize(28).fillColor('#1e1e1e').font('Helvetica-Bold').text('INVOICE', margin, 40, { width: W - margin*2, align: 'right' });
