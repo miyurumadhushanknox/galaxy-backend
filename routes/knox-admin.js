@@ -259,6 +259,7 @@ try {
       to: ownerUser.email,
       subject: `Galaxy Invoice — Setup Fee ${invLabel}`,
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+        <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
         <h2 style="color:#18182b">Galaxy Invoice</h2>
         <p>Hi ${business.name},</p>
         <p>Thank you for your payment. Here are your invoice details:</p>
@@ -441,6 +442,7 @@ try {
       to: ownerUser.email,
       subject: `Galaxy Invoice — Setup Fee Installment ${payment_index+1} of 4`,
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+        <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
         <h2 style="color:#18182b">Galaxy Invoice</h2>
         <p>Hi ${bizData?.name || ''},</p>
         <p>Thank you for your payment. Here are your invoice details:</p>
