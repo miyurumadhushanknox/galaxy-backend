@@ -36,15 +36,15 @@ function generateInvoicePDF(invNum, bizName, amount, method, description, date) 
 
     // Billed to
     doc.fontSize(8).fillColor('#828282').font('Helvetica').text('BILLED TO', margin, 133);
-    doc.fontSize(13).fillColor('#1e1e1e').font('Helvetica-Bold').text(bizName || '', margin, 150);
+    doc.fontSize(13).fillColor('#1e1e1e').font('Helvetica-Bold').text(bizName || 'N/A', margin, 148);
 
     // Invoice date (right side)
     doc.fontSize(8).fillColor('#828282').font('Helvetica').text('INVOICE DATE', margin, 133, { width: W - margin*2, align: 'right' });
     doc.fontSize(11).fillColor('#1e1e1e').font('Helvetica-Bold').text(date, margin, 148, { width: W - margin*2, align: 'right' });
 
     // Section title
-    doc.fontSize(10).fillColor('#dc3232').font('Helvetica-Bold').text('SETUP FEE DETAILS', margin, 193);
-    doc.moveTo(margin, 198).lineTo(W - margin, 198).strokeColor('#dc3232').lineWidth(0.5).stroke();
+    doc.fontSize(10).fillColor('#dc3232').font('Helvetica-Bold').text('SETUP FEE DETAILS', margin, 173);
+    doc.moveTo(margin, 187).lineTo(W - margin, 187).strokeColor('#dc3232').lineWidth(0.5).stroke();
 
     // Table header
     doc.fontSize(8).fillColor('#828282').font('Helvetica-Bold').text('DESCRIPTION', margin, 216);
@@ -61,8 +61,8 @@ function generateInvoicePDF(invNum, bizName, amount, method, description, date) 
     doc.fillColor('#dc3232').text('LKR ' + amount.toLocaleString(), margin, 268, { width: W - margin*2, align: 'right' });
 
     // Payment status
-    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('PAYMENT STATUS', margin, 318, { width: W - margin*2, align: 'right' });
-    doc.fontSize(11).fillColor('#16a34a').font('Helvetica-Bold').text('Paid', margin, 333, { width: W - margin*2, align: 'right' });
+    doc.fontSize(8).fillColor('#828282').font('Helvetica').text('PAYMENT STATUS', margin, 290, { width: W - margin*2, align: 'right' });
+    doc.fontSize(11).fillColor('#16a34a').font('Helvetica-Bold').text('Paid', margin, 305, { width: W - margin*2, align: 'right' });
 
     // Footer divider
     doc.moveTo(margin, 740).lineTo(W - margin, 740).strokeColor('#dcdcdc').lineWidth(0.5).stroke();
