@@ -236,4 +236,23 @@ router.get('/setup-fee', authMiddleware, async (req, res) => {
   }
 });
 
+
+// GET /api/auth/invoices — get client's own paid invoices
+router.get('/invoices', authMiddleware, async (req, res) => {
+  try {
+    const businessId = req.user.businessId;
+    const { data, error } = await supabase
+      .from('client_invoices')
+      .select('*')
+      .eq('business_id', businessId)
+      .eq('status', 'paid')
+      .order('paid_date', { ascending: false });
+    if (error) throw error;
+    res.json(data);
+  } catch(err) {
+    console.error('Invoices fetch error:', err);
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
 module.exports = router;
