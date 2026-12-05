@@ -351,11 +351,13 @@ router.patch('/setup-fee/:id', async (req, res) => {
       .single();
     if (error) throw error;
     // Insert into client_invoices for setup fee payment
-      const paymentLabels = ['first_payment','second_payment','third_payment','fourth_payment'];
       const priceCols = ['first_payment_price','second_payment_price','third_payment_price','fourth_payment_price'];
       const invNum = 'SF-' + (data.business_id||'').slice(0,6).toUpperCase() + '-' + (payment_index+1);
+      const { data: bizData } = await supabase.from('businesses').select('name, client_package_id').eq('id', data.business_id).single();
       await supabase.from('client_invoices').insert({
         business_id: data.business_id,
+        business_name: bizData?.name || '',
+        client_package_id: bizData?.client_package_id || null,
         invoice_number: invNum,
         amount: data[priceCols[payment_index]] || 5000,
         paid_date: new Date().toISOString(),
