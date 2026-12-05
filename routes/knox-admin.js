@@ -288,25 +288,26 @@ try {
   if(ownerUser?.email) {
     const invLabel = isFull ? 'Full Payment' : 'Installment 1 of 4';
     const invNum = isFull ? 'SF-'+(business.id||'').slice(0,6).toUpperCase()+'-0' : 'SF-'+(business.id||'').slice(0,6).toUpperCase()+'-1';
+    const pdfBuffer = await generateInvoicePDF(invNum, business.name, isFull?20000:5000, isFull?'Full':'Installment', 'Galaxy System - Setup Fee (' + invLabel + ')', new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
     await transporter.sendMail({
       from: `"Galaxy" <${process.env.EMAIL_USER}>`,
       to: ownerUser.email,
-      subject: `Galaxy Invoice — Setup Fee ${invLabel}`,
+      subject: `Galaxy Invoice - Setup Fee ${invLabel}`,
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
-      attachments: [{ filename: invNum + '.pdf', content: await generateInvoicePDF(invNum, business.name, isFull?20000:5000, isFull?'Full':'Installment', 'Galaxy System — Setup Fee (' + invLabel + ')', new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})) }],  
-      <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
+        <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
         <h2 style="color:#18182b">Galaxy Invoice</h2>
         <p>Hi ${business.name},</p>
         <p>Thank you for your payment. Here are your invoice details:</p>
         <table style="width:100%;border-collapse:collapse;margin:16px 0">
           <tr><td style="padding:8px 0;color:#9090b8">Invoice No</td><td style="padding:8px 0;font-weight:600">${invNum}</td></tr>
-          <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System — Setup Fee (${invLabel})</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System - Setup Fee (${invLabel})</td></tr>
           <tr><td style="padding:8px 0;color:#9090b8">Amount</td><td style="padding:8px 0;font-weight:600">LKR ${isFull?'20,000':'5,000'}</td></tr>
           <tr><td style="padding:8px 0;color:#9090b8">Method</td><td style="padding:8px 0">${isFull?'Full':'Installment'}</td></tr>
           <tr><td style="padding:8px 0;color:#9090b8">Date</td><td style="padding:8px 0">${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td></tr>
         </table>
         <p style="color:#9090b8;font-size:12px">KNOX · Galaxy Stock Management System</p>
-      </div>`
+      </div>`,
+      attachments: [{ filename: invNum + '.pdf', content: pdfBuffer }],
     });
   }
 } catch(emailErr) { console.error('Invoice email error:', emailErr); }
@@ -470,25 +471,26 @@ router.patch('/setup-fee/:id', async (req, res) => {
 try {
   const { data: ownerUser } = await supabase.from('users').select('email').eq('business_id', data.business_id).single();
   if(ownerUser?.email) {
+    const pdfBuffer = await generateInvoicePDF(invNum, bizData?.name||'', 5000, 'Installment', 'Galaxy System - Setup Fee Installment ' + (payment_index+1) + ' of 4', new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
     await transporter.sendMail({
       from: `"Galaxy" <${process.env.EMAIL_USER}>`,
       to: ownerUser.email,
-      subject: `Galaxy Invoice — Setup Fee Installment ${payment_index+1} of 4`,
+      subject: `Galaxy Invoice - Setup Fee Installment ${payment_index+1} of 4`,
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
-        attachments: [{ filename: invNum + '.pdf', content: await generateInvoicePDF(invNum, bizData?.name||'', 5000, 'Installment', 'Galaxy System — Setup Fee Installment ' + (payment_index+1) + ' of 4', new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})) }],
         <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
         <h2 style="color:#18182b">Galaxy Invoice</h2>
         <p>Hi ${bizData?.name || ''},</p>
         <p>Thank you for your payment. Here are your invoice details:</p>
         <table style="width:100%;border-collapse:collapse;margin:16px 0">
           <tr><td style="padding:8px 0;color:#9090b8">Invoice No</td><td style="padding:8px 0;font-weight:600">${invNum}</td></tr>
-          <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System — Setup Fee Installment ${payment_index+1} of 4</td></tr>
+          <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System - Setup Fee Installment ${payment_index+1} of 4</td></tr>
           <tr><td style="padding:8px 0;color:#9090b8">Amount</td><td style="padding:8px 0;font-weight:600">LKR 5,000</td></tr>
           <tr><td style="padding:8px 0;color:#9090b8">Method</td><td style="padding:8px 0">Installment</td></tr>
           <tr><td style="padding:8px 0;color:#9090b8">Date</td><td style="padding:8px 0">${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td></tr>
         </table>
         <p style="color:#9090b8;font-size:12px">KNOX · Galaxy Stock Management System</p>
-      </div>`
+      </div>`,
+      attachments: [{ filename: invNum + '.pdf', content: pdfBuffer }],
     });
   }
 } catch(emailErr) { console.error('Invoice email error:', emailErr); }
