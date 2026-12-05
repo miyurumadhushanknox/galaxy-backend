@@ -231,7 +231,7 @@ router.post('/clients', async (req, res) => {
     console.log('DEBUG full payment client:', JSON.stringify({ id: business.id, name: business.name, isFull }));
     if(isFull) {
     const invNum = 'SF-' + (business.id||'').slice(0,6).toUpperCase() + '-0';
-    await supabase.from('client_invoices').upsert({
+    const { error: invErr } = await supabase.from('client_invoices').upsert({
           business_id: business.id,
           business_name: business.name || '',
           client_package_id: business.client_package_id || null,
@@ -243,6 +243,8 @@ router.post('/clients', async (req, res) => {
           notes: 'Setup Fee Full Payment',
           billing_cycle: 'one-time'
         }, { onConflict: 'invoice_number' });
+    if(invErr) console.error('client_invoices upsert error:', invErr);
+    else console.log('client_invoices saved OK:', invNum);
       }
     res.status(201).json({ client: business });
     } catch (err) {
