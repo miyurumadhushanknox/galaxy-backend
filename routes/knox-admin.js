@@ -246,6 +246,21 @@ router.post('/clients', async (req, res) => {
     if(invErr) console.error('client_invoices upsert error:', invErr);
     else console.log('client_invoices saved OK:', invNum);
       }
+    if(!isFull) {
+        const invNum = 'SF-' + (business.id||'').slice(0,6).toUpperCase() + '-1';
+        await supabase.from('client_invoices').upsert({
+          business_id: business.id,
+          business_name: business.name || '',
+          client_package_id: business.client_package_id || null,
+          invoice_number: invNum,
+          amount: 5000,
+          paid_date: new Date().toISOString(),
+          payment_method: 'installment',
+          status: 'paid',
+          notes: 'Setup Fee Installment Payment 1 of 4',
+          billing_cycle: 'one-time'
+        }, { onConflict: 'invoice_number' });
+      }
     res.status(201).json({ client: business });
     } catch (err) {
     console.error('Knox create client error:', err);
