@@ -9,6 +9,42 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const supabase = require('../config/supabase');
 
+// Email PDF Send
+const PDFDocument = require('pdfkit');
+const nodemailer = require('nodemailer');
+const transporter = nodemailer.createTransport({ service:'gmail', auth:{ user:process.env.EMAIL_USER, pass:process.env.EMAIL_PASS }});
+
+function generateInvoicePDF(invNum, bizName, amount, method, description, date) {
+  return new Promise((resolve) => {
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    const chunks = [];
+    doc.on('data', c => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.fontSize(20).fillColor('#18182b').text('Galaxy Invoice', { align: 'left' });
+    doc.moveDown(0.5);
+    doc.fontSize(11).fillColor('#9090b8').text('KNOX · Galaxy Stock Management System');
+    doc.moveDown(1);
+    doc.moveTo(50, doc.y).lineTo(545, doc.y).strokeColor('#e4e4f0').stroke();
+    doc.moveDown(1);
+    const row = (label, value) => {
+      doc.fillColor('#9090b8').fontSize(10).text(label, 50, doc.y, { continued: true, width: 150 });
+      doc.fillColor('#18182b').text(value, { align: 'left' });
+      doc.moveDown(0.5);
+    };
+    row('Invoice No', invNum);
+    row('Business', bizName);
+    row('Description', description);
+    row('Amount', 'LKR ' + amount.toLocaleString());
+    row('Method', method);
+    row('Date', date);
+    doc.moveDown(1);
+    doc.moveTo(50, doc.y).lineTo(545, doc.y).strokeColor('#e4e4f0').stroke();
+    doc.moveDown(1);
+    doc.fontSize(10).fillColor('#9090b8').text('Thank you for your payment.', { align: 'center' });
+    doc.end();
+  });
+}
+
 // Middleware: verify KNOX admin key
 function requireKnoxKey(req, res, next) {
   const key = req.headers['x-knox-admin-key'];
@@ -250,8 +286,6 @@ router.post('/clients', async (req, res) => {
 try {
   const { data: ownerUser } = await supabase.from('users').select('email').eq('business_id', business.id).single();
   if(ownerUser?.email) {
-    const nodemailer = require('nodemailer');
-    const transporter = nodemailer.createTransport({ service:'gmail', auth:{ user:process.env.EMAIL_USER, pass:process.env.EMAIL_PASS }});
     const invLabel = isFull ? 'Full Payment' : 'Installment 1 of 4';
     const invNum = isFull ? 'SF-'+(business.id||'').slice(0,6).toUpperCase()+'-0' : 'SF-'+(business.id||'').slice(0,6).toUpperCase()+'-1';
     await transporter.sendMail({
@@ -259,7 +293,8 @@ try {
       to: ownerUser.email,
       subject: `Galaxy Invoice — Setup Fee ${invLabel}`,
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
-        <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
+      attachments: [{ filename: `${invNum}.pdf`, content: await generateInvoicePDF(invNum, business.name, isFull?20000:5000, isFull?'Full':'Installment', `Galaxy System — Setup Fee (${invLabel})`, new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})) }],  
+      <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
         <h2 style="color:#18182b">Galaxy Invoice</h2>
         <p>Hi ${business.name},</p>
         <p>Thank you for your payment. Here are your invoice details:</p>
@@ -435,13 +470,12 @@ router.patch('/setup-fee/:id', async (req, res) => {
 try {
   const { data: ownerUser } = await supabase.from('users').select('email').eq('business_id', data.business_id).single();
   if(ownerUser?.email) {
-    const nodemailer = require('nodemailer');
-    const transporter = nodemailer.createTransport({ service:'gmail', auth:{ user:process.env.EMAIL_USER, pass:process.env.EMAIL_PASS }});
     await transporter.sendMail({
       from: `"Galaxy" <${process.env.EMAIL_USER}>`,
       to: ownerUser.email,
       subject: `Galaxy Invoice — Setup Fee Installment ${payment_index+1} of 4`,
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+        attachments: [{ filename: `${invNum}.pdf`, content: await generateInvoicePDF(invNum, bizData?.name||'', 5000, 'Installment', `Galaxy System — Setup Fee Installment ${payment_index+1} of 4`, new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})) }],
         <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
         <h2 style="color:#18182b">Galaxy Invoice</h2>
         <p>Hi ${bizData?.name || ''},</p>
