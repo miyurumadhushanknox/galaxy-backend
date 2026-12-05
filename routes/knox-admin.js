@@ -28,8 +28,8 @@ function generateInvoicePDF(invNum, bizName, amount, method, description, date) 
     doc.fontSize(10).fillColor('#828282').font('Helvetica').text(invNum, margin, 72, { width: W - margin*2, align: 'right' });
 
     // PAID stamp (top right)
-    doc.roundedRect(W - margin - 70, 80, 70, 24, 3).strokeColor('#16a34a').lineWidth(2).stroke();
-    doc.fontSize(13).fillColor('#16a34a').font('Helvetica-Bold').text('PAID', W - margin - 70, 88, { width: 70, align: 'center' });
+    doc.roundedRect(W - margin - 70, 86, 70, 24, 3).strokeColor('#16a34a').lineWidth(2).stroke();
+    doc.fontSize(13).fillColor('#16a34a').font('Helvetica-Bold').text('PAID', W - margin - 70, 94, { width: 70, align: 'center' });
 
     // Divider
     doc.moveTo(margin, 113).lineTo(W - margin, 113).strokeColor('#dcdcdc').lineWidth(1).stroke();
@@ -43,8 +43,8 @@ function generateInvoicePDF(invNum, bizName, amount, method, description, date) 
     doc.fontSize(11).fillColor('#1e1e1e').font('Helvetica-Bold').text(date, margin, 148, { width: W - margin*2, align: 'right' });
 
     // Section title
-    doc.fontSize(10).fillColor('#dc3232').font('Helvetica-Bold').text('SETUP FEE DETAILS', margin, 173);
-    doc.moveTo(margin, 187).lineTo(W - margin, 187).strokeColor('#dc3232').lineWidth(0.5).stroke();
+    doc.fontSize(10).fillColor('#dc3232').font('Helvetica-Bold').text('SETUP FEE DETAILS', margin, 183);
+    doc.moveTo(margin, 193).lineTo(W - margin, 193).strokeColor('#dc3232').lineWidth(0.5).stroke();
 
     // Table header
     doc.fontSize(8).fillColor('#828282').font('Helvetica-Bold').text('DESCRIPTION', margin, 216);
@@ -504,6 +504,7 @@ router.patch('/setup-fee/:id', async (req, res) => {
 // Send Setup invoice email
 try {
   const { data: ownerUser } = await supabase.from('users').select('email').eq('business_id', data.business_id).single();
+  const { data: bizData } = await supabase.from('businesses').select('name').eq('id', data.business_id).single();
   if(ownerUser?.email) {
     const pdfBuffer = await generateInvoicePDF(invNum, bizData?.name||'', 5000, 'Installment', 'Galaxy System - Setup Fee Installment ' + (payment_index+1) + ' of 4', new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
     await transporter.sendMail({
