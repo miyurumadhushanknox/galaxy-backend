@@ -228,6 +228,7 @@ router.post('/clients', async (req, res) => {
   ]
     });
     // Insert into client_invoices for full setup fee payment
+    console.log('DEBUG full payment client:', JSON.stringify({ id: business.id, name: business.name, isFull }));
     if(isFull) {
     const invNum = 'SF-' + (business.id||'').slice(0,6).toUpperCase() + '-0';
     await supabase.from('client_invoices').upsert({
