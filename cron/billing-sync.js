@@ -150,15 +150,18 @@ async function generateInvoices() {
     let amount = pkg.price || 0;
     const billingCycle = pkg.billing_cycle || 'monthly';
 
-    if (billingCycle === 'perorder') {
-      const monthStart = today.slice(0, 7) + '-01';
+    if (billingCycle === 'per_order') {
+      const prevMonth = new Date(today);
+      prevMonth.setMonth(prevMonth.getMonth() - 1);
+      const monthStart = prevMonth.getFullYear() + '-' + String(prevMonth.getMonth() + 1).padStart(2, '0') + '-01';
+      const monthEnd = today.slice(0, 7) + '-01';
       const { data: orders } = await supabase
         .from('orders')
         .select('id')
         .eq('business_id', business.id)
         .eq('status', 'delivered')
-        .gte('delivered_at', monthStart)
-        .lte('delivered_at', today);
+        .gte('created_at', monthStart)
+        .lt('created_at', monthEnd);
       amount = (orders?.length || 0) * 7;
     }
 
