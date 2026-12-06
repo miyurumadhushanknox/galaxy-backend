@@ -280,7 +280,7 @@ if (pkg) {
     .single();
   if (newCp && newCp.next_due_date && !trial) {
     await supabase.from('client_packages').update({
-      due_date_history: [newCp.next_due_date],
+    due_date_history: [new Date().toISOString().split('T')[0]],
     }).eq('id', newCp.id);
   }
 }
