@@ -245,7 +245,7 @@ router.post('/clients', async (req, res) => {
 
 
     // Link client package
-    const { data: pkg } = await supabase.from('packages').select('id, name, billing_cycle').eq('key', plan || 'monthly2k').single();
+    const { data: pkg } = await supabase.from('packages').select('id, name, billing_cycle, price').eq('key', plan || 'monthly2k').single();
     if (pkg) {
       const trialEndsAt = trial ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : null;
       await supabase.from('client_packages').insert({
@@ -269,6 +269,32 @@ router.post('/clients', async (req, res) => {
         knox_notes: ''
       });
     }
+
+// Auto-create first subscription invoice
+if (pkg) {
+  try {
+    const subInvNum = 'SUB-' + business.id.substring(0,6).toUpperCase() + '-1';
+    const { data: cpData } = await supabase
+      .from('client_packages')
+      .select('id, next_due_date, billing_cycle')
+      .eq('business_id', business.id)
+      .single();
+    if (cpData) {
+      await supabase.from('client_invoices').insert({
+        business_id: business.id,
+        client_package_id: cpData.id,
+        invoice_number: subInvNum,
+        amount: pkg.price,
+        due_date: cpData.next_due_date,
+        status: 'unpaid',
+        billing_cycle: cpData.billing_cycle,
+        business_name: businessName,
+        period_start: cpData.next_due_date,
+        notes: 'Auto-generated subscription invoice',
+      });
+    }
+  } catch(subInvErr) { console.error('First sub invoice error:', subInvErr); }
+}
 
     // Default settings
     await supabase.from('business_settings').insert({ business_id: business.id, timezone: timezone || 'Asia/Colombo', date_format: dateFormat || 'DD.MM.YYYY', time_format: timeFormat || '24hr', currency: currency || 'LKR' });
@@ -812,6 +838,137 @@ router.post('/update-due-history', async (req, res) => {
   const { updateDueDateHistory } = require('../cron/billing-sync');
   await updateDueDateHistory();
   res.json({ ok: true });
+});
+
+// Mark subscription invoice as paid + advance next_due_date
+router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { data: inv } = await supabase
+      .from('client_invoices')
+      .select('client_package_id')
+      .eq('id', id)
+      .single();
+    if (!inv) return res.status(404).json({ error: 'Invoice not found' });
+
+    await supabase.from('client_invoices').update({
+      status: 'paid',
+      paid_date: new Date().toISOString(),
+    }).eq('id', id);
+
+    const { data: pkg } = await supabase
+      .from('client_packages')
+      .select('next_due_date, billing_cycle')
+      .eq('id', inv.client_package_id)
+      .single();
+
+    if (pkg) {
+      const nextDate = new Date(pkg.next_due_date);
+      if (pkg.billing_cycle === 'yearly') {
+        nextDate.setFullYear(nextDate.getFullYear() + 1);
+      } else {
+        nextDate.setMonth(nextDate.getMonth() + 1);
+      }
+      await supabase.from('client_packages').update({
+        next_due_date: nextDate.toISOString().split('T')[0],
+      }).eq('id', inv.client_package_id);
+    }
+
+    res.json({ success: true });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// GET subscription invoices for a client
+router.get('/clients/:businessId/sub-invoices', async (req, res) => {
+  try {
+    const { businessId } = req.params;
+    const { data, error } = await supabase
+      .from('client_invoices')
+      .select('*')
+      .eq('business_id', businessId)
+      .neq('billing_cycle', 'one-time')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json(data);
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// =============================================
+// Midnight cron — auto-create subscription invoices
+// =============================================
+const cron = require('node-cron');
+cron.schedule('0 0 * * *', async () => {
+  console.log('[CRON] Running subscription invoice check...');
+  await runSubInvoiceCron();
+});
+
+async function runSubInvoiceCron() {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const { data: duePkgs } = await supabase
+      .from('client_packages')
+      .select('id, business_id, package_id, next_due_date, billing_cycle, business_name')
+      .eq('next_due_date', today)
+      .eq('is_active', true);
+
+    if (!duePkgs || duePkgs.length === 0) {
+      console.log('[CRON] No packages due today.');
+      return { created: 0 };
+    }
+
+    let created = 0;
+    for (const pkg of duePkgs) {
+      const { data: pkgData } = await supabase
+        .from('packages')
+        .select('price, name')
+        .eq('id', pkg.package_id)
+        .single();
+
+      if (!pkgData) continue;
+
+      // Count existing invoices for this package to get next number
+      const { count } = await supabase
+        .from('client_invoices')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_package_id', pkg.id)
+        .neq('billing_cycle', 'one-time');
+
+      const invNum = 'SUB-' + pkg.business_id.substring(0,6).toUpperCase() + '-' + ((count||0)+1);
+
+      await supabase.from('client_invoices').insert({
+        business_id: pkg.business_id,
+        client_package_id: pkg.id,
+        invoice_number: invNum,
+        amount: pkgData.price,
+        due_date: today,
+        status: 'unpaid',
+        billing_cycle: pkg.billing_cycle,
+        business_name: pkg.business_name,
+        period_start: today,
+        notes: 'Auto-generated by midnight cron',
+      });
+      created++;
+    }
+    console.log(`[CRON] Created ${created} subscription invoices.`);
+    return { created };
+  } catch(e) {
+    console.error('[CRON] Error:', e);
+    return { error: e.message };
+  }
+}
+
+// Manual cron trigger for Knox dashboard
+router.post('/run-sub-cron', async (req, res) => {
+  try {
+    const result = await runSubInvoiceCron();
+    res.json({ success: true, ...result });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 module.exports = router;
