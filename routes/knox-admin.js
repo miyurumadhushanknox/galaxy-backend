@@ -973,6 +973,7 @@ router.post('/run-sub-cron', async (req, res) => {
 
 // One-time backfill: create missing subscription invoices for all clients
 router.post('/backfill-sub-invoices', async (req, res) => {
+  if (req.headers['x-secret'] !== 'backfill2026') return res.status(401).json({ error: 'No' });
   try {
     const { data: pkgs } = await supabase
       .from('client_packages')
