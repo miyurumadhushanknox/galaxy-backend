@@ -1000,55 +1000,109 @@ router.post('/run-sub-cron', async (req, res) => {
 });
 
 // One-time backfill: create missing subscription invoices for all clients
-router.post('/backfill-sub-invoices', async (req, res) => {
+router.post('/knox-admin/backfill-sub-invoices', async (req, res) => {
   try {
     const { data: pkgs } = await supabase
       .from('client_packages')
-      .select('id, business_id, package_id, billing_cycle, business_name, next_due_date, due_date_history')
+      .select('id, business_id, package_id, billing_cycle, business_name, next_due_date, due_date_history, package_history')
       .eq('is_active', true);
 
     let created = 0, skipped = 0;
 
     for (const pkg of pkgs || []) {
       const { data: pkgData } = await supabase
-        .from('packages').select('price').eq('id', pkg.package_id).single();
+        .from('packages')
+        .select('price, billing_cycle, name')
+        .eq('id', pkg.package_id).single();
       if (!pkgData) { skipped++; continue; }
 
-      // All dates = due_date_history + next_due_date
-      const allDates = [...(pkg.due_date_history || [])].filter(Boolean);
+      const billingCycle = pkgData.billing_cycle || pkg.billing_cycle;
 
-      for (let i = 0; i < allDates.length; i++) {
-        const date = allDates[i];
+      if (billingCycle === 'per_order') {
+        // For per_order: check each month from due_date_history
+        const allDates = [...(pkg.due_date_history || [])].filter(Boolean);
+        for (const date of allDates) {
+          const { data: existing } = await supabase
+            .from('client_invoices')
+            .select('id')
+            .eq('business_id', pkg.business_id)
+            .eq('period_start', date)
+            .eq('billing_cycle', 'per_order')
+            .maybeSingle();
+          if (existing) { skipped++; continue; }
 
-        // Check if invoice already exists for this date
-        const { data: existing } = await supabase
-          .from('client_invoices')
-          .select('id')
-          .eq('client_package_id', pkg.id)
-          .eq('due_date', date)
-          .neq('billing_cycle', 'one-time')
-          .maybeSingle();
+          // Count orders for that month
+          const monthEnd = new Date(new Date(date).getFullYear(), new Date(date).getMonth() + 1, 1).toISOString().split('T')[0];
+          const { data: orders } = await supabase
+            .from('orders')
+            .select('id')
+            .eq('business_id', pkg.business_id)
+            .eq('status', 'delivered')
+            .gte('created_at', date)
+            .lt('created_at', monthEnd);
+          const amount = (orders?.length || 0) * 7;
 
-        if (existing) { skipped++; continue; }
+          const { count: invCount } = await supabase.from('client_invoices').select('*', { count: 'exact', head: true }).eq('business_id', pkg.business_id).like('invoice_number', 'INV-%');
+          const invNum = 'INV-' + pkg.business_id.substring(0,6).toUpperCase() + '-' + ((invCount || 0) + 1);
 
-        const invNum = 'SUB-' + pkg.business_id.substring(0,6).toUpperCase() + '-' + (i+1);
-        await supabase.from('client_invoices').insert({
-          business_id: pkg.business_id,
-          client_package_id: pkg.id,
-          invoice_number: invNum,
-          amount: pkgData.price,
-          due_date: date,
-          status: 'unpaid',
-          billing_cycle: pkg.billing_cycle,
-          business_name: pkg.business_name,
-          package_name: pkg.package_name,
-          period_start: date,
-          notes: 'Backfill invoice',
-        });
-        created++;
+          await supabase.from('client_invoices').insert({
+            business_id: pkg.business_id,
+            client_package_id: pkg.id,
+            invoice_number: invNum,
+            amount,
+            due_date: monthEnd,
+            status: 'unpaid',
+            billing_cycle: 'per_order',
+            business_name: pkg.business_name,
+            period_start: date,
+            period_end: monthEnd,
+            notes: 'Backfill invoice',
+          });
+          created++;
+        }
+      } else {
+        // Monthly/yearly: use due_date_history
+        const allDates = [...(pkg.due_date_history || [])].filter(Boolean);
+        for (let i = 0; i < allDates.length; i++) {
+          const date = allDates[i];
+          const { data: existing } = await supabase
+            .from('client_invoices')
+            .select('id')
+            .eq('client_package_id', pkg.id)
+            .eq('due_date', date)
+            .neq('billing_cycle', 'one-time')
+            .maybeSingle();
+          if (existing) { skipped++; continue; }
+
+          // Find package active at this date from package_history
+          const history = pkg.package_history || [];
+          let activePrice = pkgData.price;
+          let activeBilling = billingCycle;
+          if (history.length > 0) {
+            const sorted = history.filter(h => h.changed_at <= date).sort((a,b) => b.changed_at.localeCompare(a.changed_at));
+            if (sorted.length > 0) {
+              const { data: histPkg } = await supabase.from('packages').select('price, billing_cycle').eq('id', sorted[0].package_id).single();
+              if (histPkg) { activePrice = histPkg.price; activeBilling = histPkg.billing_cycle; }
+            }
+          }
+
+          const invNum = 'INV-' + pkg.business_id.substring(0,6).toUpperCase() + '-' + (i + 1);
+          await supabase.from('client_invoices').insert({
+            business_id: pkg.business_id,
+            client_package_id: pkg.id,
+            invoice_number: invNum,
+            amount: activePrice,
+            due_date: date,
+            status: 'unpaid',
+            billing_cycle: activeBilling,
+            business_name: pkg.business_name,
+            period_start: date,
+            notes: 'Backfill invoice',
+          });
+          created++;
+        }
       }
     }
-
     res.json({ success: true, created, skipped });
   } catch(e) {
     res.status(500).json({ error: e.message });
