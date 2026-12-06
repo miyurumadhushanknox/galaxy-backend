@@ -293,7 +293,7 @@ if (pkg) {
     const subInvNum = 'SUB-' + business.id.substring(0,6).toUpperCase() + '-1';
     const { data: cpData } = await supabase
       .from('client_packages')
-      .select('id, next_due_date, billing_cycle')
+      .select('id, next_due_date, billing_cycle, trial_ends_at')
       .eq('business_id', business.id)
       .single();
     if (cpData && cpData.billing_cycle !== 'per_order') {
