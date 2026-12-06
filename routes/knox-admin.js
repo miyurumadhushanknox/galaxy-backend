@@ -272,6 +272,7 @@ router.post('/clients', async (req, res) => {
     }
 
     // Update due_date_history with first next_due_date
+console.log('[CLIENT CREATE] pkg value:', !!pkg, 'trial:', trial);
 if (pkg) {
   const { data: newCp } = await supabase
     .from('client_packages')
