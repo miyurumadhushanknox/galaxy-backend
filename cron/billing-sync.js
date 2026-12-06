@@ -261,7 +261,7 @@ async function backfillInvoices() {
   try {
     const { data: pkgs } = await supabase
       .from('client_packages')
-      .select('id, business_id, package_id, billing_cycle, business_name, next_due_date, due_date_history, package_history')
+      .select('id, business_id, package_id, billing_cycle, business_name, next_due_date, due_date_history, package_history, trial_ends_at')
       .eq('is_active', true);
 
     let created = 0, skipped = 0;
@@ -273,6 +273,29 @@ async function backfillInvoices() {
 
       const billingCycle = pkgData.billing_cycle || pkg.billing_cycle;
       const allDates = [...(pkg.due_date_history || [])].filter(Boolean);
+
+      // Auto-create SUB- invoice for post-trial clients
+      if (billingCycle !== 'per_order' && pkg.trial_ends_at) {
+      const trialEnd = new Date(pkg.trial_ends_at).toISOString().split('T')[0];
+      const today = new Date().toISOString().split('T')[0];
+      if (trialEnd <= today) {
+      const { data: existingSub } = await supabase.from('client_invoices').select('id')
+      .eq('client_package_id', pkg.id).like('invoice_number', 'SUB-%').maybeSingle();
+      if (!existingSub) {
+      const subNum = 'SUB-' + pkg.business_id.substring(0,6).toUpperCase() + '-1';
+      await supabase.from('client_invoices').insert({
+        business_id: pkg.business_id, client_package_id: pkg.id,
+        invoice_number: subNum, amount: pkgData.price,
+        due_date: pkg.next_due_date, status: 'unpaid',
+        billing_cycle: billingCycle, business_name: pkg.business_name,
+        period_start: trialEnd, period_end: pkg.next_due_date,
+        notes: pkgData.name,
+      });
+      created++;
+      } else { skipped++; }
+      }
+       continue;
+       }
 
       for (let i = 0; i < allDates.length; i++) {
         const date = allDates[i];
