@@ -846,8 +846,9 @@ router.put('/invoices/:id/pay', async (req, res) => {
 
 // POST /api/knox-admin/run-billing
 router.post('/run-billing', async (req, res) => {
-  const { generateInvoices } = require('../cron/billing-sync');
+  const { generateInvoices, backfillInvoices } = require('../cron/billing-sync');
   await generateInvoices();
+  await backfillInvoices();
   res.json({ ok: true, message: 'Invoice generation complete' });
 });
 
