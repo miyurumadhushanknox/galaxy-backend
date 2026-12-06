@@ -987,7 +987,7 @@ router.post('/backfill-sub-invoices', async (req, res) => {
       if (!pkgData) { skipped++; continue; }
 
       // All dates = due_date_history + next_due_date
-      const allDates = [...(pkg.due_date_history || []), pkg.next_due_date].filter(Boolean);
+      const allDates = [...(pkg.due_date_history || [])].filter(Boolean);
 
       for (let i = 0; i < allDates.length; i++) {
         const date = allDates[i];
