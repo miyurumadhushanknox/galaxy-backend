@@ -893,8 +893,8 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
           const invNum = invFull.invoice_number;
           const bizName = invFull.business_name || '';
           const amount = invFull.amount ? invFull.amount.toLocaleString() : '0';
-          const method = invFull.payment_method || '';
           const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+          const pdfBuffer = await generateInvoicePDF(invNum, bizName, invFull.amount || 0, 'Subscription', 'Galaxy System - Subscription', dateStr);
           await transporter.sendMail({
             from: `"Galaxy" <${process.env.EMAIL_USER}>`,
             to: ownerUser.email,
@@ -908,11 +908,11 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
                 <tr><td style="padding:8px 0;color:#9090b8">Invoice No</td><td style="padding:8px 0;font-weight:600">${invNum}</td></tr>
                 <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System - Subscription</td></tr>
                 <tr><td style="padding:8px 0;color:#9090b8">Amount</td><td style="padding:8px 0;font-weight:600">LKR ${amount}</td></tr>
-                <tr><td style="padding:8px 0;color:#9090b8">Method</td><td style="padding:8px 0">${method}</td></tr>
                 <tr><td style="padding:8px 0;color:#9090b8">Date</td><td style="padding:8px 0">${dateStr}</td></tr>
               </table>
               <p style="color:#9090b8;font-size:12px">KNOX · Galaxy Stock Management System</p>
             </div>`,
+            attachments: [{ filename: invNum + '.pdf', content: pdfBuffer }],
           });
         }
       }
