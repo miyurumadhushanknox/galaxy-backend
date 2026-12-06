@@ -158,7 +158,7 @@ async function generateInvoices() {
       const prevMonth = new Date(today);
       prevMonth.setMonth(prevMonth.getMonth() - 1);
       const monthStart = prevMonth.getFullYear() + '-' + String(prevMonth.getMonth() + 1).padStart(2, '0') + '-01';
-      const monthEnd = today.slice(0, 7) + '-01';
+      const monthEnd = new Date(prevMonth.getFullYear(), prevMonth.getMonth() + 1, 0).toISOString().split('T')[0];
       const { data: orders } = await supabase
         .from('orders')
         .select('id')
@@ -294,7 +294,9 @@ async function backfillInvoices() {
             business_id: pkg.business_id, client_package_id: pkg.id,
             invoice_number: invNum, amount, due_date: monthEnd, status: 'unpaid',
             billing_cycle: 'per_order', business_name: pkg.business_name,
-            period_start: date, period_end: monthEnd, notes: pkgData.name,
+            period_start: new Date(new Date(date).getFullYear(), new Date(date).getMonth() - 1, 1).toISOString().split('T')[0],
+            period_end: new Date(new Date(date).getFullYear(), new Date(date).getMonth(), 0).toISOString().split('T')[0],
+            notes: pkgData.name,
           });
           created++;
         } else {
