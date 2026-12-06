@@ -301,31 +301,10 @@ async function backfillInvoices() {
             notes: pkgData.name,
           });
           created++;
-        } else {
-          const { data: existing } = await supabase.from('client_invoices').select('id')
-            .eq('client_package_id', pkg.id).eq('due_date', date).neq('billing_cycle', 'one-time').maybeSingle();
-          if (existing) { skipped++; continue; }
-
-          let activePrice = pkgData.price;
-          let activeBilling = billingCycle;
-          const history = pkg.package_history || [];
-          if (history.length > 0) {
-            const sorted = history.filter(h => h.changed_at <= date).sort((a,b) => b.changed_at.localeCompare(a.changed_at));
-            if (sorted.length > 0) {
-              const { data: histPkg } = await supabase.from('packages').select('price, billing_cycle').eq('id', sorted[0].package_id).single();
-              if (histPkg) { activePrice = histPkg.price; activeBilling = histPkg.billing_cycle; }
-            }
+          } else {
+          skipped++;
+          continue;
           }
-
-          const invNum = 'INV-' + pkg.business_id.substring(0,6).toUpperCase() + '-' + (i + 1);
-          await supabase.from('client_invoices').insert({
-            business_id: pkg.business_id, client_package_id: pkg.id,
-            invoice_number: invNum, amount: activePrice, due_date: date, status: 'unpaid',
-            billing_cycle: activeBilling, business_name: pkg.business_name,
-            period_start: date, notes: 'Backfill invoice',
-          });
-          created++;
-        }
       }
     }
     console.log(`✅ Backfill done: ${created} created, ${skipped} skipped`);
