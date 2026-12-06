@@ -119,12 +119,13 @@ syncAllBilling();
 async function generateInvoices() {
   console.log('🧾 Invoice generation started:', new Date().toISOString());
   const today = new Date().toISOString().slice(0, 10);
+  const isFirstOfMonth = today.slice(8, 10) === '01';
 
   const { data: packages, error } = await supabase
     .from('client_packages')
     .select('*, businesses(id, name), packages(id, key, name, price, billing_cycle)')
     .eq('is_active', true)
-    .lte('next_due_date', today);
+    .or(`next_due_date.lte.${today},packages.billing_cycle.eq.per_order`)
 
   if (error) { console.error('❌ Invoice gen error:', error.message); return; }
   if (!packages || packages.length === 0) { console.log('✅ No invoices due.'); return; }
@@ -132,7 +133,8 @@ async function generateInvoices() {
   for (const cp of packages) {
     const business = cp.businesses;
     const pkg = cp.packages;
-    if (!business || !pkg || !cp.next_due_date) continue;
+    if (!business || !pkg) continue;
+    if (!cp.next_due_date && pkg.billing_cycle !== 'per_order') continue;
 
     // Skip if still in trial
     if (cp.trial && cp.trial_ends_at && new Date(cp.trial_ends_at) > new Date()) continue;
@@ -142,7 +144,7 @@ async function generateInvoices() {
       .from('client_invoices')
       .select('id')
       .eq('business_id', business.id)
-      .eq('period_start', cp.next_due_date)
+      .eq('period_start', pkg.billing_cycle === 'per_order' ? new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toISOString().split('T')[0] : cp.next_due_date)
       .limit(1);
     if (existing && existing.length > 0) continue;
 
@@ -152,6 +154,7 @@ async function generateInvoices() {
     const billingCycle = pkg.billing_cycle || 'monthly';
 
     if (billingCycle === 'per_order') {
+    if (!isFirstOfMonth) continue;
       const prevMonth = new Date(today);
       prevMonth.setMonth(prevMonth.getMonth() - 1);
       const monthStart = prevMonth.getFullYear() + '-' + String(prevMonth.getMonth() + 1).padStart(2, '0') + '-01';
