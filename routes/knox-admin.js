@@ -296,7 +296,7 @@ if (pkg) {
       .select('id, next_due_date, billing_cycle, trial_ends_at')
       .eq('business_id', business.id)
       .single();
-    if (cpData && cpData.billing_cycle !== 'per_order') {
+    if (cpData && cpData.billing_cycle !== 'per_order' && !cpData.trial_ends_at) {
       await supabase.from('client_invoices').insert({
         business_id: business.id,
         client_package_id: cpData.id,
