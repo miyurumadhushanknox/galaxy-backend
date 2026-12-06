@@ -876,28 +876,6 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
       paid_date: new Date().toISOString(),
     }).eq('id', id);
 
-    const { data: pkg } = await supabase
-      .from('client_packages')
-      .select('next_due_date, billing_cycle, due_date_history')
-      .eq('id', inv.client_package_id)
-      .single();
-
-    if (pkg) {
-      const nextDate = new Date(pkg.next_due_date);
-      if (pkg.billing_cycle === 'yearly') {
-        nextDate.setFullYear(nextDate.getFullYear() + 1);
-      } else {
-        nextDate.setMonth(nextDate.getMonth() + 1);
-      }
-      const oldDate = pkg.next_due_date;
-      const history = pkg.due_date_history || [];
-      history.push(oldDate);
-      await supabase.from('client_packages').update({
-        next_due_date: nextDate.toISOString().split('T')[0],
-        due_date_history: history,
-      }).eq('id', inv.client_package_id);
-    }
-
     res.json({ success: true });
   } catch(e) {
     res.status(500).json({ error: e.message });
