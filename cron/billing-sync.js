@@ -13,7 +13,7 @@ async function syncAllBilling() {
   try {
     const { data: businesses, error } = await supabase
       .from('businesses')
-      .select('id, plan, knox_start_date, knox_setup_paid, knox_sub_payments, knox_sub_amounts');
+      .select('id, knox_start_date, knox_setup_paid, knox_sub_payments, knox_sub_amounts, client_packages(is_active, packages(key, billing_cycle))');
     if (error) throw error;
 
     for (const biz of businesses) {
@@ -22,8 +22,8 @@ async function syncAllBilling() {
       setupPaid.forEach(p => { if (!p) setupOutstanding += 5000; });
       await supabase.from('businesses').update({ knox_setup_outstanding: setupOutstanding }).eq('id', biz.id);
       if (!biz.knox_start_date) continue;
-      const plan = PLANS[biz.plan];
-      if (!plan) continue;
+      const activePkg = biz.client_packages?.find(cp => cp.is_active);
+      const plan = activePkg ? PLANS[activePkg.packages?.key] : null;
 
 if (plan.type === 'perorder') {
   const start = new Date(biz.knox_start_date);
@@ -183,8 +183,8 @@ async function generateInvoices() {
       invoice_number: invoiceNumber,
       amount,
       billing_cycle: billingCycle,
-      period_start: cp.next_due_date,
-      period_end: nextDueStr,
+      period_start: monthStart,
+      period_end: monthEnd,
       due_date: cp.next_due_date,
       status: 'unpaid',
       notes: pkg.name
