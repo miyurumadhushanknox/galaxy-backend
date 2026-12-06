@@ -266,9 +266,24 @@ router.post('/clients', async (req, res) => {
         })(),
         knox_sub_payments: {},
         knox_sub_amounts: {},
-        knox_notes: ''
+        knox_notes: '',
+        due_date_history: []
       });
     }
+
+    // Update due_date_history with first next_due_date
+if (pkg) {
+  const { data: newCp } = await supabase
+    .from('client_packages')
+    .select('id, next_due_date')
+    .eq('business_id', business.id)
+    .single();
+  if (newCp && newCp.next_due_date && !trial) {
+    await supabase.from('client_packages').update({
+      due_date_history: [newCp.next_due_date],
+    }).eq('id', newCp.id);
+  }
+}
 
 // Auto-create first subscription invoice
 if (pkg) {
