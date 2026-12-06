@@ -279,10 +279,12 @@ if (pkg) {
     .eq('business_id', business.id)
     .single();
   if (newCp && newCp.next_due_date && !trial) {
-    await supabase.from('client_packages').update({
+    console.log('[CLIENT CREATE] Setting due_date_history for', newCp.id);
+    const { error: dhErr } = await supabase.from('client_packages').update({
     due_date_history: [new Date().toISOString().split('T')[0]],
-    }).eq('id', newCp.id);
-  }
+  }).eq('id', newCp.id);
+  console.log('[CLIENT CREATE] due_date_history error:', dhErr);
+}
 }
 await updateDueDateHistory();
 
