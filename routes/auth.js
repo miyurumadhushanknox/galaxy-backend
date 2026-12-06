@@ -245,7 +245,6 @@ router.get('/invoices', authMiddleware, async (req, res) => {
       .from('client_invoices')
       .select('*')
       .eq('business_id', businessId)
-      .eq('status', 'paid')
       .order('paid_date', { ascending: false });
     if (error) throw error;
     res.json(data);
