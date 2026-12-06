@@ -8,6 +8,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const supabase = require('../config/supabase');
+const { updateDueDateHistory } = require('../cron/billing-sync');
 
 // Email PDF Send
 const PDFDocument = require('pdfkit');
