@@ -284,6 +284,7 @@ if (pkg) {
     }).eq('id', newCp.id);
   }
 }
+await updateDueDateHistory();
 
 // Auto-create first subscription invoice
 if (pkg) {
