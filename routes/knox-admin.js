@@ -876,6 +876,48 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
       paid_date: new Date().toISOString(),
     }).eq('id', id);
 
+    // Send subscription invoice email
+    try {
+      const { data: invFull } = await supabase
+        .from('client_invoices')
+        .select('business_id, business_name, invoice_number, amount, payment_method, billing_cycle, notes')
+        .eq('id', id)
+        .single();
+      if (invFull) {
+        const { data: ownerUser } = await supabase
+          .from('users')
+          .select('email')
+          .eq('business_id', invFull.business_id)
+          .single();
+        if (ownerUser?.email) {
+          const invNum = invFull.invoice_number;
+          const bizName = invFull.business_name || '';
+          const amount = invFull.amount ? invFull.amount.toLocaleString() : '0';
+          const method = invFull.payment_method || '';
+          const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+          await transporter.sendMail({
+            from: `"Galaxy" <${process.env.EMAIL_USER}>`,
+            to: ownerUser.email,
+            subject: `Galaxy Invoice - Subscription Payment ${invNum}`,
+            html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+              <img src="https://aiqckirrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block">
+              <h2 style="color:#18182b">Galaxy Invoice</h2>
+              <p>Hi ${bizName},</p>
+              <p>Thank you for your payment. Here are your invoice details:</p>
+              <table style="width:100%;border-collapse:collapse;margin:16px 0">
+                <tr><td style="padding:8px 0;color:#9090b8">Invoice No</td><td style="padding:8px 0;font-weight:600">${invNum}</td></tr>
+                <tr><td style="padding:8px 0;color:#9090b8">Description</td><td style="padding:8px 0">Galaxy System - Subscription</td></tr>
+                <tr><td style="padding:8px 0;color:#9090b8">Amount</td><td style="padding:8px 0;font-weight:600">LKR ${amount}</td></tr>
+                <tr><td style="padding:8px 0;color:#9090b8">Method</td><td style="padding:8px 0">${method}</td></tr>
+                <tr><td style="padding:8px 0;color:#9090b8">Date</td><td style="padding:8px 0">${dateStr}</td></tr>
+              </table>
+              <p style="color:#9090b8;font-size:12px">KNOX · Galaxy Stock Management System</p>
+            </div>`,
+          });
+        }
+      }
+    } catch(emailErr) { console.error('Sub invoice email error:', emailErr); }
+
     res.json({ success: true });
   } catch(e) {
     res.status(500).json({ error: e.message });
