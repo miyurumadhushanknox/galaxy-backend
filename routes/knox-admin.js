@@ -273,7 +273,6 @@ router.post('/clients', async (req, res) => {
     }
 
     // Update due_date_history with first next_due_date
-console.log('[CLIENT CREATE] pkg value:', !!pkg, 'trial:', trial);
 if (pkg) {
   const { data: newCp } = await supabase
     .from('client_packages')
@@ -281,11 +280,9 @@ if (pkg) {
     .eq('business_id', business.id)
     .single();
   if (newCp && newCp.next_due_date && !trial) {
-    console.log('[CLIENT CREATE] Setting due_date_history for', newCp.id);
     const { error: dhErr } = await supabase.from('client_packages').update({
     due_date_history: [new Date().toISOString().split('T')[0]],
   }).eq('id', newCp.id);
-  console.log('[CLIENT CREATE] due_date_history error:', dhErr);
 }
 }
 await updateDueDateHistory();
@@ -299,7 +296,7 @@ if (pkg) {
       .select('id, next_due_date, billing_cycle')
       .eq('business_id', business.id)
       .single();
-    if (cpData) {
+    if (cpData && cpData.billing_cycle !== 'per_order') {
       await supabase.from('client_invoices').insert({
         business_id: business.id,
         client_package_id: cpData.id,
