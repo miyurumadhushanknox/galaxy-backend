@@ -179,21 +179,23 @@ async function generateInvoices() {
     }
     const nextDueStr = nextDue.toISOString().slice(0, 10);
 
-    const { count: invCount } = await supabase.from('client_invoices').select('*', { count: 'exact', head: true }).eq('business_id', business.id).like('invoice_number', 'INV-%');
-    const invoiceNumber = 'INV-' + business.id.slice(0, 6).toUpperCase() + '-' + ((invCount || 0) + 1);
+    if (billingCycle === 'per_order') {
+  const { count: invCount } = await supabase.from('client_invoices').select('*', { count: 'exact', head: true }).eq('business_id', business.id).like('invoice_number', 'INV-%');
+  const invoiceNumber = 'INV-' + business.id.slice(0, 6).toUpperCase() + '-' + ((invCount || 0) + 1);
 
-    await supabase.from('client_invoices').insert({
-      business_id: business.id,
-      business_name: business.name,
-      invoice_number: invoiceNumber,
-      amount,
-      billing_cycle: billingCycle,
-      period_start: monthStart,
-      period_end: monthEnd,
-      due_date: cp.next_due_date,
-      status: 'unpaid',
-      notes: pkg.name
-    });
+  await supabase.from('client_invoices').insert({
+    business_id: business.id,
+    business_name: business.name,
+    invoice_number: invoiceNumber,
+    amount,
+    billing_cycle: billingCycle,
+    period_start: monthStart,
+    period_end: monthEnd,
+    due_date: cp.next_due_date,
+    status: 'unpaid',
+    notes: pkg.name
+  });
+}
 
     await supabase.from('client_packages').update({ next_due_date: nextDueStr }).eq('id', cp.id);
 
