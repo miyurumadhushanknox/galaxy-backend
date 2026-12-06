@@ -307,7 +307,7 @@ if (pkg) {
         billing_cycle: cpData.billing_cycle,
         business_name: businessName,
         package_name: pkg.name,
-        period_start: new Date().toISOString().split('T')[0],
+        period_start: cpData.trial_ends_at ? new Date(cpData.trial_ends_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
         notes: 'Auto-generated subscription invoice',
       });
     }
