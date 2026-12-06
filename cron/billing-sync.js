@@ -176,7 +176,8 @@ async function generateInvoices() {
     }
     const nextDueStr = nextDue.toISOString().slice(0, 10);
 
-    const invoiceNumber = 'INV-' + business.id.slice(0, 6).toUpperCase() + '-' + Date.now();
+    const { count: invCount } = await supabase.from('client_invoices').select('*', { count: 'exact', head: true }).eq('business_id', business.id).like('invoice_number', 'INV-%');
+    const invoiceNumber = 'INV-' + business.id.slice(0, 6).toUpperCase() + '-' + ((invCount || 0) + 1);
 
     await supabase.from('client_invoices').insert({
       business_id: business.id,
