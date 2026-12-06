@@ -148,6 +148,7 @@ async function generateInvoices() {
 
     // Calculate amount
     let amount = pkg.price || 0;
+    let monthStart, monthEnd;
     const billingCycle = pkg.billing_cycle || 'monthly';
 
     if (billingCycle === 'per_order') {
