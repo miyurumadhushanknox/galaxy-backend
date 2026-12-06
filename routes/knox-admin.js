@@ -859,7 +859,7 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
 
     const { data: pkg } = await supabase
       .from('client_packages')
-      .select('next_due_date, billing_cycle')
+      .select('next_due_date, billing_cycle, due_date_history')
       .eq('id', inv.client_package_id)
       .single();
 
@@ -870,8 +870,12 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
       } else {
         nextDate.setMonth(nextDate.getMonth() + 1);
       }
+      const oldDate = pkg.next_due_date;
+      const history = pkg.due_date_history || [];
+      history.push(oldDate);
       await supabase.from('client_packages').update({
         next_due_date: nextDate.toISOString().split('T')[0],
+        due_date_history: history,
       }).eq('id', inv.client_package_id);
     }
 
