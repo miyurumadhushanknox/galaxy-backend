@@ -971,4 +971,59 @@ router.post('/run-sub-cron', async (req, res) => {
   }
 });
 
+// One-time backfill: create missing subscription invoices for all clients
+router.post('/backfill-sub-invoices', async (req, res) => {
+  try {
+    const { data: pkgs } = await supabase
+      .from('client_packages')
+      .select('id, business_id, package_id, billing_cycle, business_name, next_due_date, due_date_history')
+      .eq('is_active', true);
+
+    let created = 0, skipped = 0;
+
+    for (const pkg of pkgs || []) {
+      const { data: pkgData } = await supabase
+        .from('packages').select('price').eq('id', pkg.package_id).single();
+      if (!pkgData) { skipped++; continue; }
+
+      // All dates = due_date_history + next_due_date
+      const allDates = [...(pkg.due_date_history || []), pkg.next_due_date].filter(Boolean);
+
+      for (let i = 0; i < allDates.length; i++) {
+        const date = allDates[i];
+
+        // Check if invoice already exists for this date
+        const { data: existing } = await supabase
+          .from('client_invoices')
+          .select('id')
+          .eq('client_package_id', pkg.id)
+          .eq('due_date', date)
+          .neq('billing_cycle', 'one-time')
+          .maybeSingle();
+
+        if (existing) { skipped++; continue; }
+
+        const invNum = 'SUB-' + pkg.business_id.substring(0,6).toUpperCase() + '-' + (i+1);
+        await supabase.from('client_invoices').insert({
+          business_id: pkg.business_id,
+          client_package_id: pkg.id,
+          invoice_number: invNum,
+          amount: pkgData.price,
+          due_date: date,
+          status: 'unpaid',
+          billing_cycle: pkg.billing_cycle,
+          business_name: pkg.business_name,
+          period_start: date,
+          notes: 'Backfill invoice',
+        });
+        created++;
+      }
+    }
+
+    res.json({ success: true, created, skipped });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 module.exports = router;
