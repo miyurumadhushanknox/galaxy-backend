@@ -949,7 +949,7 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
     try {
       const { data: invFull } = await supabase
         .from('client_invoices')
-        .select('business_id, business_name, invoice_number, amount, payment_method, billing_cycle, notes')
+        .select('business_id, business_name, invoice_number, amount, payment_method, billing_cycle, notes, period_start, period_end, package_name')
         .eq('id', id)
         .single();
       if (invFull) {
@@ -963,7 +963,13 @@ router.post('/sub-invoice/:id/mark-paid', async (req, res) => {
           const bizName = invFull.business_name || '';
           const amount = invFull.amount ? invFull.amount.toLocaleString() : '0';
           const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-          const pdfBuffer = await generateSubInvoicePDF(invNum, bizName, invFull.amount || 0, `Galaxy System — ${invFull.notes || 'Subscription'}`, '', dateStr);
+          const periodStart = invFull.period_start ? new Date(invFull.period_start) : null;
+          const periodLabel = periodStart ? (invFull.billing_cycle==='yearly' ? periodStart.getFullYear() : periodStart.toLocaleString('default',{month:'long'})) : '';
+          const periodEnd = invFull.period_end ? new Date(invFull.period_end) : (periodStart ? new Date(periodStart.getFullYear(), periodStart.getMonth() + (invFull.billing_cycle==='yearly'?12:1), periodStart.getDate()) : null);
+          const fmtD = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '';
+          const dateRange = (periodStart ? fmtD(invFull.period_start) : '') + (periodEnd ? ' to ' + fmtD(periodEnd.toISOString().split('T')[0]) : '');
+          const desc = `Galaxy System — ${invFull.package_name||'Subscription'}${periodLabel?' ('+periodLabel+')':''}`;
+          const pdfBuffer = await generateSubInvoicePDF(invNum, bizName, invFull.amount || 0, desc, dateRange, dateStr);
           await transporter.sendMail({
             from: `"Galaxy" <${process.env.EMAIL_USER}>`,
             to: ownerUser.email,
