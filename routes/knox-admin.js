@@ -308,6 +308,7 @@ if (pkg) {
         business_name: businessName,
         package_name: pkg.name,
         period_start: cpData.trial_ends_at ? new Date(cpData.trial_ends_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        period_end: cpData.next_due_date,
         notes: 'Auto-generated subscription invoice',
       });
     }
