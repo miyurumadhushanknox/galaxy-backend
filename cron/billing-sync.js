@@ -376,7 +376,7 @@ if (biz && !biz.is_blocked) {
     .limit(1)
     .single();
   if (ownerUser && ownerUser.email) await sendAccountBlockedEmail(ownerUser.email, biz.name);
-        console.log(`🔒 Blocked & emailed: ${biz.name} (${biz.email})`);
+        console.log(`🔒 Blocked & emailed: ${biz.name} (${ownerUser.email})`);
       }
     }
 
