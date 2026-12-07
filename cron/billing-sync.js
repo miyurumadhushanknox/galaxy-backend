@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { sendAccountBlockedEmail } = require('../email');
 
 const PLANS = {
   monthly2k: { type: 'monthly', amount: 2000 },
@@ -361,12 +362,16 @@ async function autoBlockOverdue() {
     const bizIds = [...new Set(invoices.map(inv => inv.business_id))];
 
     for (const bizId of bizIds) {
-      await supabase
+      const { data: biz } = await supabase
         .from('businesses')
-        .update({ is_blocked: true })
+        .select('name, email, is_blocked')
         .eq('id', bizId)
-        .eq('is_blocked', false); // only update if not already blocked
-      console.log(`🔒 Blocked business: ${bizId}`);
+        .single();
+      if (biz && !biz.is_blocked) {
+        await supabase.from('businesses').update({ is_blocked: true }).eq('id', bizId);
+        if (biz.email) await sendAccountBlockedEmail(biz.email, biz.name);
+        console.log(`🔒 Blocked & emailed: ${biz.name} (${biz.email})`);
+      }
     }
 
     console.log(`✅ Auto-block done: ${bizIds.length} business(es) blocked.`);
