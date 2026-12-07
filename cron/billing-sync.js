@@ -362,14 +362,20 @@ async function autoBlockOverdue() {
     const bizIds = [...new Set(invoices.map(inv => inv.business_id))];
 
     for (const bizId of bizIds) {
-      const { data: biz } = await supabase
-        .from('businesses')
-        .select('name, email, is_blocked')
-        .eq('id', bizId)
-        .single();
-      if (biz && !biz.is_blocked) {
-        await supabase.from('businesses').update({ is_blocked: true }).eq('id', bizId);
-        if (biz.email) await sendAccountBlockedEmail(biz.email, biz.name);
+     const { data: biz } = await supabase
+  .from('businesses')
+  .select('name, is_blocked')
+  .eq('id', bizId)
+  .single();
+if (biz && !biz.is_blocked) {
+  await supabase.from('businesses').update({ is_blocked: true }).eq('id', bizId);
+  const { data: ownerUser } = await supabase
+    .from('users')
+    .select('email')
+    .eq('business_id', bizId)
+    .limit(1)
+    .single();
+  if (ownerUser && ownerUser.email) await sendAccountBlockedEmail(ownerUser.email, biz.name);
         console.log(`🔒 Blocked & emailed: ${biz.name} (${biz.email})`);
       }
     }
