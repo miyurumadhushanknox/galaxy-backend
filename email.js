@@ -51,28 +51,28 @@ async function sendWelcomeEmail(toEmail, bizName, username, password, plan, star
   await transporter.sendMail({
     from: `"Galaxy" <${process.env.EMAIL_USER}>`,
     to: toEmail,
-    subject: 'Welcome to Galaxy! 🎉',
+    subject: `Welcome to Galaxy – ${bizName}`,
     html: `
-      <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px;background:#f9f9f9;border-radius:12px">
-        <h2 style="color:#18182b;margin-bottom:4px">Welcome to Galaxy! 🎉</h2>
-        <p style="color:#555;font-size:14px">Hi <strong>${bizName}</strong>, your account has been successfully created.</p>
+      <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:8px;background:#ffffff">
+        <img src="https://aiqcklrpuokgbvfndte.supabase.co/storage/v1/object/public/system-assets/Logo%20package.png" style="height:48px;margin-bottom:16px;display:block" alt="Galaxy" />
+        <h2 style="color:#18182b;margin:0 0 4px">Welcome to Galaxy!</h2>
+        <p style="color:#555;font-size:14px;margin:0 0 20px">Hi <strong>${bizName}</strong>, your account has been successfully created.</p>
 
-        <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px 20px;margin:20px 0">
-          <p style="margin:0 0 4px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.5px">Login Credentials</p>
-          <p style="margin:8px 0;font-size:14px;color:#333">🌐 <strong>URL:</strong> <a href="https://galaxylive.lk" style="color:#e05a2b">galaxylive.lk</a></p>
-          <p style="margin:8px 0;font-size:14px;color:#333">👤 <strong>Username:</strong> ${username}</p>
-          <p style="margin:8px 0;font-size:14px;color:#333">🔑 <strong>Password:</strong> ${password}</p>
-        </div>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px 0;color:#9090b8;font-size:12px;text-transform:uppercase;letter-spacing:0.5px" colspan="2">Login Credentials</td></tr>
+          <tr><td style="padding:8px 0;font-size:14px;color:#9090b8">Portal URL</td><td style="padding:8px 0;font-weight:600;font-size:14px;color:#18182b"><a href="https://galaxylive.lk" style="color:#e05a2b;text-decoration:none">galaxylive.lk</a></td></tr>
+          <tr><td style="padding:8px 0;font-size:14px;color:#9090b8">Username</td><td style="padding:8px 0;font-weight:600;font-size:14px;color:#18182b">${username}</td></tr>
+          <tr><td style="padding:8px 0;font-size:14px;color:#9090b8">Password</td><td style="padding:8px 0;font-weight:600;font-size:14px;color:#18182b">${password}</td></tr>
+        </table>
 
-        <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px 20px;margin:20px 0">
-          <p style="margin:0 0 4px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.5px">Package Details</p>
-          <p style="margin:8px 0;font-size:14px;color:#333">📦 <strong>Plan:</strong> ${plan}</p>
-          <p style="margin:8px 0;font-size:14px;color:#333">📅 <strong>Start Date:</strong> ${startDate}</p>
-        </div>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px 0;color:#9090b8;font-size:12px;text-transform:uppercase;letter-spacing:0.5px" colspan="2">Package Details</td></tr>
+          <tr><td style="padding:8px 0;font-size:14px;color:#9090b8">Plan</td><td style="padding:8px 0;font-weight:600;font-size:14px;color:#18182b">${plan}</td></tr>
+          <tr><td style="padding:8px 0;font-size:14px;color:#9090b8">Start Date</td><td style="padding:8px 0;font-weight:600;font-size:14px;color:#18182b">${startDate}</td></tr>
+        </table>
 
-        <p style="color:#888;font-size:13px">Please change your password after your first login.</p>
-        <p style="color:#555;font-size:14px;margin-top:24px">📞 Contact us: <strong>075 273 1474</strong></p>
-        <p style="color:#aaa;font-size:12px;margin-top:32px">Galaxy by KNOX</p>
+        <p style="color:#9090b8;font-size:12px;margin-top:24px">Please change your password after your first login.</p>
+        <p style="color:#9090b8;font-size:12px;margin-top:32px">KNOX · Galaxy Stock Management System</p>
       </div>
     `,
   });
