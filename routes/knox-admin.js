@@ -604,6 +604,12 @@ router.put('/clients/:id', async (req, res) => {
       }
     }
 
+if (ownerEmail) {
+  const planLabel = pkg ? pkg.name : plan || '';
+  const startLabel = start || new Date().toISOString().split('T')[0];
+  await sendWelcomeEmail(ownerEmail.toLowerCase().trim(), businessName, ownerUsername, ownerPassword, planLabel, startLabel).catch(e => console.error('Welcome email error:', e.message));
+}
+
     res.json({ client: data });
   } catch (err) {
     console.error('Knox update client error:', err);
