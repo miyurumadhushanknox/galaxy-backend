@@ -52,10 +52,7 @@ async function sendAccountBlockedEmail(toEmail, bizName) {
 
 async function sendWelcomeEmail(toEmail, bizName, username, password, plan, startDate) {
   const logoPath = path.join(__dirname, 'logo.png');
-  const logoBase64 = fs.existsSync(logoPath) ? fs.readFileSync(logoPath).toString('base64') : null;
-  const logoTag = logoBase64
-    ? `<img src="data:image/png;base64,${logoBase64}" style="height:48px;margin-bottom:16px;display:block" alt="Galaxy" />`
-    : `<h3 style="color:#18182b;margin:0 0 16px">Galaxy</h3>`;
+  const hasLogo = fs.existsSync(logoPath);
 
   await transporter.sendMail({
     from: `"Galaxy" <${process.env.EMAIL_USER}>`,
@@ -63,7 +60,7 @@ async function sendWelcomeEmail(toEmail, bizName, username, password, plan, star
     subject: `Welcome to Galaxy – ${bizName}`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:8px;background:#ffffff">
-        ${logoTag}
+        ${hasLogo ? `<img src="cid:galaxylogo" style="height:48px;margin-bottom:16px;display:block" alt="Galaxy" />` : `<h3 style="color:#18182b;margin:0 0 16px">Galaxy</h3>`}
         <h2 style="color:#18182b;margin:0 0 4px">Welcome to Galaxy!</h2>
         <p style="color:#555;font-size:14px;margin:0 0 20px">Hi <strong>${bizName}</strong>, your account has been successfully created.</p>
         <table style="width:100%;border-collapse:collapse;margin:16px 0">
@@ -81,6 +78,11 @@ async function sendWelcomeEmail(toEmail, bizName, username, password, plan, star
         <p style="color:#9090b8;font-size:12px;margin-top:32px">KNOX · Galaxy Stock Management System</p>
       </div>
     `,
+    attachments: hasLogo ? [{
+      filename: 'logo.png',
+      path: logoPath,
+      cid: 'galaxylogo',
+    }] : [],
   });
 }
 
