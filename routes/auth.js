@@ -101,12 +101,12 @@ router.get('/me', authMiddleware, async (req, res) => {
 // Get next due date from client_packages
 const { data: cp } = await supabase
   .from('client_packages')
-  .select('next_due_date')
+  .select('next_due_date, package_name, billing_cycle')
   .eq('business_id', business.id)
   .order('created_at', { ascending: false })
   .limit(1)
   .single();
-res.json({ business, nextDueDate: cp?.next_due_date || null });
+res.json({ business, nextDueDate: cp?.next_due_date || null, plan: cp?.package_name?.toLowerCase() || 'basic', billing_cycle: cp?.billing_cycle || 'monthly' });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
