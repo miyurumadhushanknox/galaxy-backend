@@ -9,6 +9,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const supabase = require('../config/supabase');
 const { updateDueDateHistory } = require('../cron/billing-sync');
+const { sendAccountBlockedEmail } = require('../email');
 
 // Email PDF Send
 const PDFDocument = require('pdfkit');
@@ -534,6 +535,11 @@ router.put('/clients/:id', async (req, res) => {
       .single();
 
     if (error) throw error;
+    if (updates.is_blocked === true && data) {
+    const email = data.owner_email;
+    const name = data.name;
+    if (email) await sendAccountBlockedEmail(email, name).catch(e => console.error('Block email error:', e.message));
+}
 
     // Update owner user's email/username if provided
     const { ownerEmail, ownerUsername } = req.body;
