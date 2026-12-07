@@ -210,6 +210,7 @@ cron.schedule('30 18 * * *', async () => {
   await updateDueDateHistory();
   await generateInvoices();
   await backfillInvoices();
+  await autoBlockOverdue();
 });
 
 async function updateDueDateHistory() {
@@ -335,4 +336,43 @@ async function backfillInvoices() {
     console.error('❌ Backfill error:', e.message);
   }
 }
-module.exports = { syncAllBilling, generateInvoices, updateDueDateHistory, backfillInvoices };
+async function autoBlockOverdue() {
+  console.log('🔒 Auto-block check started:', new Date().toISOString());
+  try {
+    const today = new Date();
+    const cutoff = new Date(today);
+    cutoff.setDate(cutoff.getDate() - 7);
+    const cutoffStr = cutoff.toISOString().split('T')[0];
+
+    // Find businesses with unpaid invoices where due_date is older than 7 days
+    const { data: invoices, error } = await supabase
+      .from('client_invoices')
+      .select('business_id')
+      .eq('status', 'unpaid')
+      .lt('due_date', cutoffStr);
+
+    if (error) throw error;
+    if (!invoices || invoices.length === 0) {
+      console.log('✅ No businesses to block.');
+      return;
+    }
+
+    // Get unique business IDs
+    const bizIds = [...new Set(invoices.map(inv => inv.business_id))];
+
+    for (const bizId of bizIds) {
+      await supabase
+        .from('businesses')
+        .update({ is_blocked: true })
+        .eq('id', bizId)
+        .eq('is_blocked', false); // only update if not already blocked
+      console.log(`🔒 Blocked business: ${bizId}`);
+    }
+
+    console.log(`✅ Auto-block done: ${bizIds.length} business(es) blocked.`);
+  } catch (e) {
+    console.error('❌ Auto-block error:', e.message);
+  }
+}
+
+module.exports = { syncAllBilling, generateInvoices, updateDueDateHistory, backfillInvoices, autoBlockOverdue };
