@@ -9,7 +9,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const supabase = require('../config/supabase');
 const { updateDueDateHistory } = require('../cron/billing-sync');
-const { sendAccountBlockedEmail } = require('../email');
+const { sendAccountBlockedEmail, sendWelcomeEmail } = require('../email');
 
 // Email PDF Send
 const PDFDocument = require('pdfkit');
@@ -261,6 +261,7 @@ router.post('/clients', async (req, res) => {
       timezone, dateFormat, timeFormat, currency,
       ownerFirstName, ownerLastName, ownerEmail, ownerUsername, ownerPassword
     } = req.body;
+    console.log('Welcome email debug:', { ownerEmail, ownerUsername, businessName });
 
     if (!businessName || !phone || !ownerUsername || !ownerPassword) {
       return res.status(400).json({ error: 'businessName, phone, ownerUsername and ownerPassword are required' });
