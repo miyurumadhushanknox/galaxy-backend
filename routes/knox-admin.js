@@ -536,13 +536,19 @@ router.put('/clients/:id', async (req, res) => {
 
     if (error) throw error;
     if (updates.is_blocked === true) {
+  const { data: ownerUser } = await supabase
+    .from('users')
+    .select('email')
+    .eq('business_id', id)
+    .limit(1)
+    .single();
   const { data: bizData } = await supabase
     .from('businesses')
-    .select('name, owner_email')
+    .select('name')
     .eq('id', id)
     .single();
-  if (bizData && bizData.owner_email) {
-    await sendAccountBlockedEmail(bizData.owner_email, bizData.name).catch(e => console.error('Block email error:', e.message));
+  if (ownerUser && ownerUser.email && bizData) {
+    await sendAccountBlockedEmail(ownerUser.email, bizData.name).catch(e => console.error('Block email error:', e.message));
   }
 }
 
