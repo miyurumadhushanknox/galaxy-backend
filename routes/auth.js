@@ -92,7 +92,7 @@ router.get('/me', authMiddleware, async (req, res) => {
   try {
     const { data: business, error } = await supabase
       .from('businesses')
-      .select('id, name, category, address, phone, logo_url, is_blocked, is_active')
+      .select('id, name, category, address, phone, logo_url, is_blocked, is_active, created_at')
       .eq('id', req.user.businessId)
       .single();
     if (error || !business) return res.status(404).json({ error: 'Business not found', debug: error?.message, businessId: req.user.businessId });
