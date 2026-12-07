@@ -207,6 +207,20 @@ router.get('/clients', async (req, res) => {
     const usersMap = {};
     (users || []).forEach(u => { usersMap[u.business_id] = u; });
     const result = (businesses || []).map(b => ({ ...b, owner_username: usersMap[b.id]?.username || '', owner_email: usersMap[b.id]?.email || b.owner_email || '' }));
+
+    // Fetch unpaid subscription invoices
+    const { data: unpaidInvoices } = await supabase
+      .from('client_invoices')
+      .select('business_id, period_start')
+      .eq('status', 'unpaid')
+      .neq('billing_cycle', 'one-time');
+    const unpaidMap = {};
+    (unpaidInvoices || []).forEach(inv => {
+      if (!unpaidMap[inv.business_id] || inv.period_start < unpaidMap[inv.business_id]) {
+      unpaidMap[inv.business_id] = inv.period_start;
+      }
+    });
+      result.forEach(b => { b.unpaidSubStart = unpaidMap[b.id] || null; });
     
     // Calculate and save next_due_date for all clients
     for (const b of (result || [])) {
