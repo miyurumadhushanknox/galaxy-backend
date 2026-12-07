@@ -38,7 +38,7 @@ const authMiddleware = async (req, res, next) => {
     // Check if business is active and not blocked
     const { data: business, error: bizError } = await supabase
       .from('businesses')
-      .select('id, is_active, is_blocked')
+      .select('id, name, is_active, is_blocked')
       .eq('id', decoded.businessId)
       .single();
 
@@ -47,7 +47,7 @@ const authMiddleware = async (req, res, next) => {
     }
 
     if (!business.is_active) {
-      return res.status(403).json({ error: 'Account is inactive.' });
+      return res.status(403).json({ error: 'Account is inactive.', name: business.name });
     }
 
 
