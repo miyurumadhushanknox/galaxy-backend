@@ -491,6 +491,13 @@ try {
           billing_cycle: 'one-time'
         }, { onConflict: 'invoice_number' });
       }
+
+if (ownerEmail) {
+  const planLabel = pkg ? pkg.name : (plan || 'Galaxy Plan');
+  const startLabel = start || new Date().toISOString().split('T')[0];
+  sendWelcomeEmail(ownerEmail.toLowerCase().trim(), businessName, ownerUsername, ownerPassword, planLabel, startLabel).catch(e => console.error('Welcome email error:', e.message));
+}
+
     res.status(201).json({ client: business });
     } catch (err) {
     console.error('Knox create client error:', err);
@@ -604,12 +611,6 @@ router.put('/clients/:id', async (req, res) => {
         if (candidate < today) candidate = new Date(now.getFullYear(), now.getMonth() + 1, start.getDate());
       }
     }
-
-if (ownerEmail) {
-  const planLabel = pkg ? pkg.name : plan || '';
-  const startLabel = start || new Date().toISOString().split('T')[0];
-  await sendWelcomeEmail(ownerEmail.toLowerCase().trim(), businessName, ownerUsername, ownerPassword, planLabel, startLabel).catch(e => console.error('Welcome email error:', e.message));
-}
 
     res.json({ client: data });
   } catch (err) {
