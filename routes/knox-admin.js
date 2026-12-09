@@ -887,43 +887,41 @@ router.get('/announcement-images', async (req, res) => {
     const { data, error } = await supabase
       .from('announcement')
       .select('*')
+      .eq('kind', 'banner')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
     if (error) throw error;
     res.json({ images: data || [] });
-  } catch (err) {
-    console.error('List announcement images error:', err);
-    res.status(500).json({ error: 'Server error' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
 router.post('/announcement-images', async (req, res) => {
   try {
-    const { image } = req.body;
-    const m = /^data:(image\/(png|jpe?g|webp|gif));base64,(.+)$/.exec(image || '');
+    const m = /^data:(image\/(png|jpe?g|webp|gif));base64,(.+)$/.exec((req.body && req.body.image) || '');
     if (!m) return res.status(400).json({ error: 'Invalid image' });
-
-    const { count } = await supabase.from('announcement').select('id', { count: 'exact', head: true });
+    const { count } = await supabase
+      .from('announcement')
+      .select('*', { count: 'exact', head: true })
+      .eq('kind', 'banner');
     if ((count || 0) >= 5) return res.status(400).json({ error: 'Maximum 5 images' });
-
     const ext = m[2] === 'jpeg' ? 'jpg' : m[2];
     const filePath = `banner-${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage
       .from('announcement')
       .upload(filePath, Buffer.from(m[3], 'base64'), { contentType: m[1] });
     if (upErr) throw upErr;
-
     const { data: pub } = supabase.storage.from('announcement').getPublicUrl(filePath);
     const { data, error } = await supabase
       .from('announcement')
-      .insert({ image_url: pub.publicUrl, file_path: filePath, sort_order: count || 0 })
+      .insert({ kind: 'banner', image_url: pub.publicUrl, file_path: filePath, sort_order: count || 0 })
       .select()
       .single();
     if (error) throw error;
     res.json({ image: data });
-  } catch (err) {
-    console.error('Upload announcement image error:', err);
-    res.status(500).json({ error: 'Server error' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
 });
 
@@ -956,6 +954,46 @@ router.put('/announcement-images/:id/hidden', async (req, res) => {
   }
 });
 
+router.get('/announcement-bars', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('announcement')
+      .select('*')
+      .eq('kind', 'bar')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ bars: data || [] });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.post('/announcement-bars', async (req, res) => {
+  try {
+    const TYPES = ['notice', 'warning', 'urgent', 'success', 'maintenance', 'offer'];
+    const { bar_type, message, button_text, button_url } = req.body || {};
+    const msg = String(message || '').trim().slice(0, 300);
+    const btnText = String(button_text || '').trim().slice(0, 30);
+    const btnUrl = String(button_url || '').trim().slice(0, 500);
+    if (!TYPES.includes(bar_type)) return res.status(400).json({ error: 'Invalid type' });
+    if (!msg) return res.status(400).json({ error: 'Message required' });
+    if (btnText && !/^https?:\/\//i.test(btnUrl)) return res.status(400).json({ error: 'Button link must start with https://' });
+    const { data, error } = await supabase
+      .from('announcement')
+      .insert({
+        kind: 'bar', bar_type, message: msg, sort_order: 0,
+        button_text: btnText || null,
+        button_url: btnText ? btnUrl : null
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    res.json({ bar: data });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ——————————————————————————————————————
 // DELETE /api/knox-admin/clients/:id — delete a client and all their data
 // ——————————————————————————————————————
@@ -977,6 +1015,8 @@ router.delete('/clients/:id', async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
+
+
 // GET /api/knox-admin/orders?business_id=xxx
 router.get('/orders', async (req, res) => {
   try {

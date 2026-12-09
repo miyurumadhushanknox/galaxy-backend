@@ -115,6 +115,7 @@ router.get('/announcement', async (req, res) => {
       .from('announcement')
       .select('image_url')
       .eq('hidden', false)
+      .eq('kind', 'banner')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
     if (error) throw error;
