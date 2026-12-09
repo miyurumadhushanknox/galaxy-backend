@@ -126,4 +126,20 @@ router.get('/announcement', async (req, res) => {
   }
 });
 
+router.get('/announcement-bars', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('announcement')
+      .select('id, bar_type, message, button_text, button_url')
+      .eq('hidden', false)
+      .eq('kind', 'bar')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    res.json({ bars: data || [] });
+  } catch (err) {
+    console.error('Announcement bars error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 module.exports = router;
