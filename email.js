@@ -86,4 +86,21 @@ async function sendWelcomeEmail(toEmail, bizName, username, password, plan, star
   });
 }
 
-module.exports = { sendPasswordResetEmail, sendAccountBlockedEmail, sendWelcomeEmail };
+async function sendFeedbackEmail(type, message, bizName, userName) {
+  const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  await transporter.sendMail({
+    from: `"Galaxy" <${process.env.EMAIL_USER}>`,
+    to: 'miurumadushan26@gmail.com',
+    subject: `Galaxy Feedback (${type}) - ${bizName}`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e4e4f0;border-radius:12px">
+        <h2 style="color:#18182b;margin:0 0 12px">New ${esc(type)}</h2>
+        <p style="color:#555;font-size:14px;margin:0 0 4px"><strong>Business:</strong> ${esc(bizName)}</p>
+        <p style="color:#555;font-size:14px;margin:0 0 16px"><strong>User:</strong> ${esc(userName)}</p>
+        <div style="background:#f8f8fc;padding:14px;border-radius:10px;font-size:14px;color:#18182b;white-space:pre-wrap">${esc(message)}</div>
+      </div>
+    `,
+  });
+}
+
+module.exports = { sendPasswordResetEmail, sendAccountBlockedEmail, sendWelcomeEmail, sendFeedbackEmail };

@@ -77,6 +77,7 @@ app.use('/api/finance', require('./routes/finance'));
 app.use('/api/settings', require('./routes/settings'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/knox-admin', require('./routes/knox-admin'));
+app.use('/api/feedback', require('./routes/feedback'));
 
 require('./cron/billing-sync');
 
