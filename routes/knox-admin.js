@@ -940,6 +940,22 @@ router.delete('/announcement-images/:id', async (req, res) => {
   }
 });
 
+router.put('/announcement-images/:id/hidden', async (req, res) => {
+  try {
+    const hidden = req.body && req.body.hidden === true;
+    const { data, error } = await supabase
+      .from('announcement')
+      .update({ hidden })
+      .eq('id', req.params.id)
+      .select()
+      .single();
+    if (error) throw error;
+    res.json({ image: data });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ——————————————————————————————————————
 // DELETE /api/knox-admin/clients/:id — delete a client and all their data
 // ——————————————————————————————————————
