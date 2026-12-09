@@ -879,6 +879,67 @@ router.put('/announcements', async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
+
+
+// ── Announcement banner images (Supabase storage + announcement table) ──
+router.get('/announcement-images', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('announcement')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    res.json({ images: data || [] });
+  } catch (err) {
+    console.error('List announcement images error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+router.post('/announcement-images', async (req, res) => {
+  try {
+    const { image } = req.body;
+    const m = /^data:(image\/(png|jpe?g|webp|gif));base64,(.+)$/.exec(image || '');
+    if (!m) return res.status(400).json({ error: 'Invalid image' });
+
+    const { count } = await supabase.from('announcement').select('id', { count: 'exact', head: true });
+    if ((count || 0) >= 5) return res.status(400).json({ error: 'Maximum 5 images' });
+
+    const ext = m[2] === 'jpeg' ? 'jpg' : m[2];
+    const filePath = `banner-${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from('announcement')
+      .upload(filePath, Buffer.from(m[3], 'base64'), { contentType: m[1] });
+    if (upErr) throw upErr;
+
+    const { data: pub } = supabase.storage.from('announcement').getPublicUrl(filePath);
+    const { data, error } = await supabase
+      .from('announcement')
+      .insert({ image_url: pub.publicUrl, file_path: filePath, sort_order: count || 0 })
+      .select()
+      .single();
+    if (error) throw error;
+    res.json({ image: data });
+  } catch (err) {
+    console.error('Upload announcement image error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+router.delete('/announcement-images/:id', async (req, res) => {
+  try {
+    const { data: row } = await supabase.from('announcement').select('file_path').eq('id', req.params.id).single();
+    if (row?.file_path) await supabase.storage.from('announcement').remove([row.file_path]);
+    const { error } = await supabase.from('announcement').delete().eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Delete announcement image error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // ——————————————————————————————————————
 // DELETE /api/knox-admin/clients/:id — delete a client and all their data
 // ——————————————————————————————————————
