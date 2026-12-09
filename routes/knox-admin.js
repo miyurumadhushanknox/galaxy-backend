@@ -972,7 +972,7 @@ router.post('/announcement-bars', async (req, res) => {
   try {
     const TYPES = ['notice', 'warning', 'urgent', 'success', 'maintenance', 'offer'];
     const { bar_type, message, button_text, button_url } = req.body || {};
-    const msg = String(message || '').trim().slice(0, 300);
+    const msg = String(message || '').trim().slice(0, 120);
     const btnText = String(button_text || '').trim().slice(0, 30);
     const btnUrl = String(button_url || '').trim().slice(0, 500);
     if (!TYPES.includes(bar_type)) return res.status(400).json({ error: 'Invalid type' });
@@ -998,7 +998,7 @@ router.put('/announcement-bars/:id', async (req, res) => {
   try {
     const TYPES = ['notice', 'warning', 'urgent', 'success', 'maintenance', 'offer'];
     const { bar_type, message, button_text, button_url } = req.body || {};
-    const msg = String(message || '').trim().slice(0, 300);
+    const msg = String(message || '').trim().slice(0, 120);
     const btnText = String(button_text || '').trim().slice(0, 30);
     const btnUrl = String(button_url || '').trim().slice(0, 500);
     if (!TYPES.includes(bar_type)) return res.status(400).json({ error: 'Invalid type' });
