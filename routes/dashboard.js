@@ -108,4 +108,21 @@ router.put('/alerts/read-all', async (req, res) => {
   }
 });
 
+// GET /api/dashboard/announcement - banner images for the dashboard slider
+router.get('/announcement', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('announcement')
+      .select('image_url')
+      .eq('hidden', false)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    res.json({ images: (data || []).map(r => r.image_url) });
+  } catch (err) {
+    console.error('Announcement error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 module.exports = router;
