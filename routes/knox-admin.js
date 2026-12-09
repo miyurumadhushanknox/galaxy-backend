@@ -994,6 +994,34 @@ router.post('/announcement-bars', async (req, res) => {
   }
 });
 
+router.put('/announcement-bars/:id', async (req, res) => {
+  try {
+    const TYPES = ['notice', 'warning', 'urgent', 'success', 'maintenance', 'offer'];
+    const { bar_type, message, button_text, button_url } = req.body || {};
+    const msg = String(message || '').trim().slice(0, 300);
+    const btnText = String(button_text || '').trim().slice(0, 30);
+    const btnUrl = String(button_url || '').trim().slice(0, 500);
+    if (!TYPES.includes(bar_type)) return res.status(400).json({ error: 'Invalid type' });
+    if (!msg) return res.status(400).json({ error: 'Message required' });
+    if (btnText && !/^https?:\/\//i.test(btnUrl)) return res.status(400).json({ error: 'Button link must start with https://' });
+    const { data, error } = await supabase
+      .from('announcement')
+      .update({
+        bar_type, message: msg,
+        button_text: btnText || null,
+        button_url: btnText ? btnUrl : null
+      })
+      .eq('id', req.params.id)
+      .eq('kind', 'bar')
+      .select()
+      .single();
+    if (error) throw error;
+    res.json({ bar: data });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ——————————————————————————————————————
 // DELETE /api/knox-admin/clients/:id — delete a client and all their data
 // ——————————————————————————————————————
