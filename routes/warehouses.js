@@ -28,11 +28,13 @@ router.post('/', requireRole('owner', 'admin'), async (req, res) => {
     if (!name) return res.status(400).json({ error: 'Name is required' });
 
     // Check warehouse limit based on plan
-    const { data: business } = await supabase
-    .from('businesses')
-    .select('plan')
-    .eq('id', req.businessId)
-    .single();
+    const { data: cp } = await supabase
+    .from('client_packages')
+    .select('package_name')
+    .eq('business_id', req.businessId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
     const { count: whCount } = await supabase
     .from('warehouses')
@@ -40,7 +42,7 @@ router.post('/', requireRole('owner', 'admin'), async (req, res) => {
     .eq('business_id', req.businessId);
 
     const limits = { basic: 1, nova: 3, monthly2k: 1, monthly5k: 3, stellar: Infinity, unlimited: Infinity };
-    const plan = (business?.plan || 'basic').toLowerCase();
+    const plan = (cp?.package_name || 'basic').toLowerCase().replace(/\s*\(.*\)/, '').trim();
     const limit = limits[plan] ?? 1;
 
     if (whCount >= limit) {
