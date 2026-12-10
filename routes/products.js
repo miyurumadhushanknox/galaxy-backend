@@ -49,6 +49,48 @@ res.json(productsWithCreator);
   }
 });
 
+// GET /api/products/page?offset=0&limit=50&search=abc — paged list
+router.get('/page', async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+    const search = (req.query.search || '').trim().replace(/[%,()]/g, '');
+
+    let query = supabase
+      .from('products')
+      .select(`
+  *,
+  stock_levels (
+    quantity,
+    warehouse_id,
+    warehouses ( id, name, location, manager, capacity, type, code )
+  )
+`, { count: 'exact' })
+      .eq('business_id', req.businessId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (search) query = query.or(`name.ilike.%${search}%,code.ilike.%${search}%`);
+
+    const { data, error, count } = await query;
+    if (error) throw error;
+
+    const creatorIds = [...new Set(data.filter(p => p.created_by).map(p => p.created_by))];
+    let creatorMap = {};
+    if (creatorIds.length > 0) {
+      const { data: users } = await supabase.from('users').select('id, first_name, last_name').in('id', creatorIds);
+      if (users) users.forEach(u => creatorMap[u.id] = ((u.first_name || '') + ' ' + (u.last_name || '')).trim());
+    }
+    const products = data.map(p => ({ ...p, creator_name: creatorMap[p.created_by] || null }));
+
+    res.json({ products, total: count });
+  } catch (err) {
+    console.error('Get products page error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/products/:id
 router.get('/:id', async (req, res) => {
   try {
