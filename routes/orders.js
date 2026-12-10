@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const { authMiddleware, requireRole } = require('../middleware/auth');
+const { cycleRange } = require('../utils/billingCycle');
 
 router.use(authMiddleware);
 
@@ -75,9 +76,24 @@ router.get('/page', async (req, res) => {
 });
 
 // GET /api/orders/summary - full counts and totals (calculated inside the database)
+// ?cycle=1 -> only the current billing cycle (based on the client's start_date)
 router.get('/summary', async (req, res) => {
   try {
-    const { from, to, addedBy } = req.query;
+    let { from, to, addedBy, cycle } = req.query;
+    let cycleInfo = null;
+    if (cycle) {
+      const { data: pkg } = await supabase
+        .from('client_packages')
+        .select('start_date')
+        .eq('business_id', req.businessId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const c = cycleRange(pkg && pkg.start_date);
+      from = c.start.toISOString();
+      to = null;
+      cycleInfo = { cycleStart: c.start.toISOString(), nextReset: c.next.toISOString() };
+    }
     const { data, error } = await supabase.rpc('manage_orders_summary', {
       p_business: req.businessId,
       p_from: from || null,
@@ -85,7 +101,7 @@ router.get('/summary', async (req, res) => {
       p_added_by: addedBy || null
     });
     if (error) throw error;
-    res.json(data);
+    res.json(cycleInfo ? Object.assign({}, data, cycleInfo) : data);
   } catch (err) {
     console.error('Orders summary error:', err);
     res.status(500).json({ error: 'Server error' });
@@ -136,16 +152,14 @@ router.post('/', requireRole('owner', 'admin', 'manager', 'sales'), async (req, 
     // Monthly order limit by package
     const { data: cpk } = await supabase
       .from('client_packages')
-      .select('package_name')
+      .select('package_name, start_date')
       .eq('business_id', req.businessId)
       .maybeSingle();
     const planKey = (cpk?.package_name || 'basic').toLowerCase().replace(/\s*\(.*\)/, '').trim();
     const orderLimits = { basic: 100, nova: 500, stellar: Infinity };
     const orderLimit = orderLimits[planKey] ?? 100;
     if (orderLimit !== Infinity) {
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      monthStart.setHours(0, 0, 0, 0);
+      const monthStart = cycleRange(cpk?.start_date).start;
       const { count: monthCount } = await supabase
         .from('orders')
         .select('id', { count: 'exact', head: true })
