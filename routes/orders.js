@@ -78,7 +78,7 @@ router.get('/page', async (req, res) => {
 router.get('/summary', async (req, res) => {
   try {
     const { from, to, addedBy } = req.query;
-    const { data, error } = await supabase.rpc('orders_summary', {
+    const { data, error } = await supabase.rpc('manage_orders_summary', {
       p_business: req.businessId,
       p_from: from || null,
       p_to: to || null,
