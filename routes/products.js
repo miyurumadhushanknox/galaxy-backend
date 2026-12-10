@@ -8,9 +8,12 @@ router.use(authMiddleware);
 // GET /api/products - list all products with stock levels
 router.get('/', async (req, res) => {
   try {
-    const { data: products, error } = await supabase
-      .from('products')
-      .select(`
+    let products = [];
+    let error = null;
+    for (let from = 0; ; from += 1000) {
+    const { data, error: pageErr } = await supabase
+    .from('products')
+    .select(`
   *,
   stock_levels (
     quantity,
@@ -18,8 +21,14 @@ router.get('/', async (req, res) => {
     warehouses ( id, name, location, manager, capacity, type, code )
   )
 `)
-      .eq('business_id', req.businessId)
-      .order('created_at', { ascending: false });
+          .eq('business_id', req.businessId)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, from + 999);
+        if (pageErr) { error = pageErr; break; }
+        products = products.concat(data);
+        if (data.length < 1000) break;
+      }
 
     if (error) throw error;
 
