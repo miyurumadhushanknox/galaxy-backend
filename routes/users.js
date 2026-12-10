@@ -42,15 +42,18 @@ router.post('/', requireRole('owner', 'admin'), async (req, res) => {
       
       return res.status(400).json({ error: 'Invalid role' });
     }
-       // Check user limit by plan
-    const { data: business } = await supabase
-      .from('businesses')
-      .select('plan')
-      .eq('id', req.businessId)
-      .single();
+    
+    // Check user limit by plan
+    const { data: cp } = await supabase
+      .from('client_packages')
+      .select('package_name')
+      .eq('business_id', req.businessId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
     const userLimits = { basic: 3, nova: 7, monthly2k: 3, monthly5k: 7, stellar: Infinity, unlimited: Infinity };
-    const plan = (business?.plan || 'basic').toLowerCase();
+    const plan = (cp?.package_name || 'basic').toLowerCase().replace(/\s*\(.*\)/, '').trim();
     const limit = userLimits[plan] ?? 3;
 
     const { count: userCount } = await supabase
