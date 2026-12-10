@@ -82,6 +82,29 @@ router.post('/', requireRole('owner', 'admin', 'manager', 'sales'), async (req, 
       return res.status(400).json({ error: 'Customer name and at least one item are required' });
     }
 
+    // Monthly order limit by package
+    const { data: cpk } = await supabase
+      .from('client_packages')
+      .select('package_name')
+      .eq('business_id', req.businessId)
+      .maybeSingle();
+    const planKey = (cpk?.package_name || 'basic').toLowerCase().replace(/\s*\(.*\)/, '').trim();
+    const orderLimits = { basic: 100, nova: 500, stellar: Infinity };
+    const orderLimit = orderLimits[planKey] ?? 100;
+    if (orderLimit !== Infinity) {
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+      const { count: monthCount } = await supabase
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('business_id', req.businessId)
+        .gte('created_at', monthStart.toISOString());
+      if ((monthCount || 0) >= orderLimit) {
+        return res.status(403).json({ error: `Your plan allows only ${orderLimit} orders per month. Upgrade to add more.` });
+      }
+    }
+
     // Calculate totals
     let subtotal = 0;
     const processedItems = [];
