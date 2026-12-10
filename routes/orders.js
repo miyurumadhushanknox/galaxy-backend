@@ -41,6 +41,39 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/orders/page - paged list with total count
+router.get('/page', async (req, res) => {
+  try {
+    const { status, from, to, search = '' } = req.query;
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 200);
+
+    let query = supabase
+      .from('orders')
+      .select('*, order_items(*)', { count: 'exact' })
+      .eq('business_id', req.businessId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (status) query = query.eq('status', status);
+    if (from) query = query.gte('created_at', from);
+    if (to) query = query.lte('created_at', to);
+
+    const s = String(search).replace(/[%,()]/g, '').trim();
+    if (s) {
+      query = query.or(`customer_name.ilike.%${s}%,order_code.ilike.%${s}%,customer_phone.ilike.%${s}%`);
+    }
+
+    const { data, error, count } = await query;
+    if (error) throw error;
+    res.json({ orders: data || [], total: count || 0 });
+  } catch (err) {
+    console.error('Get orders page error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/orders/:id
 router.get('/:id', async (req, res) => {
   try {
