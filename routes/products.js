@@ -88,15 +88,17 @@ router.post('/', requireRole('owner', 'admin', 'manager', 'stockkeeper'), async 
     if (existing) {
       return res.status(409).json({ error: 'Product code already exists' });
     }
-        // Check product limit by plan
-    const { data: business } = await supabase
-      .from('businesses')
-      .select('plan')
-      .eq('id', req.businessId)
-      .single();
+    // Check product limit by plan
+    const { data: cp } = await supabase
+      .from('client_packages')
+      .select('package_name')
+      .eq('business_id', req.businessId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
     const productLimits = { basic: 500, nova: Infinity, monthly2k: 500, monthly5k: Infinity, stellar: Infinity, unlimited: Infinity };
-    const plan = (business?.plan || 'basic').toLowerCase();
+    const plan = (cp?.package_name || 'basic').toLowerCase().replace(/\s*\(.*\)/, '').trim();
     const limit = productLimits[plan] ?? 500;
 
     if (limit !== Infinity) {
