@@ -74,6 +74,54 @@ router.get('/page', async (req, res) => {
   }
 });
 
+// GET /api/orders/summary - full counts and totals (not limited to loaded orders)
+router.get('/summary', async (req, res) => {
+  try {
+    const { from, to, addedBy } = req.query;
+    const counts = {};
+    let total = 0, revenue = 0, profit = 0, expectedRevenue = 0, expectedProfit = 0, refundedSp = 0;
+    const PAGE = 1000;
+    for (let offset = 0; ; offset += PAGE) {
+      let q = supabase
+        .from('orders')
+        .select('id, status, discount_amount, order_items(selling_price, purchase_price, quantity)')
+        .eq('business_id', req.businessId)
+        .order('id')
+        .range(offset, offset + PAGE - 1);
+      if (from) q = q.gte('created_at', from);
+      if (to) q = q.lte('created_at', to);
+      if (addedBy) q = q.eq('added_by_name', addedBy);
+      const { data, error } = await q;
+      if (error) throw error;
+      for (const o of data) {
+        const items = o.order_items || [];
+        const sp = items.reduce((a, i) => a + (Number(i.selling_price) || 0) * (Number(i.quantity) || 0), 0);
+        const pp = items.reduce((a, i) => a + (Number(i.purchase_price) || 0) * (Number(i.quantity) || 0), 0);
+        const disc = Number(o.discount_amount) || 0;
+        const subtotal = sp - disc;
+        const prof = sp - pp - disc;
+        counts[o.status] = (counts[o.status] || 0) + 1;
+        total++;
+        if (o.status === 'delivered') { revenue += subtotal; profit += prof; }
+        if (!['cancelled', 'returned', 'refunded'].includes(o.status)) {
+          expectedRevenue += subtotal;
+          expectedProfit += prof;
+        }
+        if (o.status === 'refunded') refundedSp += sp;
+      }
+      if (data.length < PAGE) break;
+    }
+    res.json({
+      total, counts, revenue, profit,
+      expectedRevenue: expectedRevenue - refundedSp,
+      expectedProfit: expectedProfit - refundedSp
+    });
+  } catch (err) {
+    console.error('Orders summary error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/orders/:id
 router.get('/:id', async (req, res) => {
   try {
