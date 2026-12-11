@@ -36,6 +36,9 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 
+    // Record last login time (does not block or slow the login)
+    supabase.from('users').update({ last_login: new Date().toISOString() }).eq('id', user.id).then(() => {}, () => {});
+
     // Check business status
     const { data: business } = await supabase
       .from('businesses')
