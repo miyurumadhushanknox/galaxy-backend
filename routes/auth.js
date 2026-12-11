@@ -129,7 +129,7 @@ router.post('/forgot-password', async (req, res) => {
 
     const { data: user } = await supabase
       .from('users')
-      .select('id, email')
+      .select('id, email, first_name, username')
       .eq('email', email)
       .single();
 
@@ -162,7 +162,8 @@ router.post('/forgot-password', async (req, res) => {
       html: `
         <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;">
           <h2>Password Reset</h2>
-          <p>Hi there,</p>
+          <p>Hi ${user.first_name || 'there'},</p>
+          <p>Your username: <strong>${user.username}</strong></p>
           <p>Click below to reset your password. Link expires in 1 hour.</p>
           <a href="${resetURL}" style="display:inline-block;padding:12px 24px;background:#e8441a;color:#fff;text-decoration:none;border-radius:8px;">Reset Password</a>
           <p style="margin-top:20px;color:#666;">If you didn't request this, ignore this email.</p>
