@@ -205,7 +205,7 @@ router.post('/reset-password', async (req, res) => {
     const { error: updateError } = await supabase
     .from('users')
     .update({
-      password: hashedPassword,
+      password_hash: hashedPassword,
       reset_token: null,
       reset_token_expires: null
     })
