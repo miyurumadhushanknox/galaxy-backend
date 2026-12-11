@@ -108,6 +108,24 @@ router.get('/summary', async (req, res) => {
   }
 });
 
+// GET /api/orders/my-summary - the logged-in user's own orders and totals for a period
+router.get('/my-summary', async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    const { data, error } = await supabase.rpc('my_sales_summary', {
+      p_business: req.businessId,
+      p_user: String(req.user.id),
+      p_from: from || null,
+      p_to: to || null
+    });
+    if (error) throw error;
+    res.json(data);
+  } catch (err) {
+    console.error('My sales summary error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/orders/:id
 router.get('/:id', async (req, res) => {
   try {
