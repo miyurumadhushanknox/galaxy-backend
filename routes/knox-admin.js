@@ -588,12 +588,15 @@ router.put('/clients/:id', async (req, res) => {
       if (ownerEmail) userUpdates.email = ownerEmail.toLowerCase().trim();
       if (ownerUsername) userUpdates.username = ownerUsername.toLowerCase().trim();
 
+      if (Object.keys(userUpdates).length) {
       const { error: userError } = await supabase
         .from('users')
         .update(userUpdates)
-        .eq('business_id', id);
+        .eq('business_id', id)
+        .eq('role', 'owner');
 
       if (userError) throw userError;
+    }
     }
 
     // Calculate and save next_due_date
